@@ -18,7 +18,7 @@
 
 ## 独立验收（自测标准）
 
-假 Outlook 测试页 + mock HTTP：附录样例（fixture-0）生成的 selectionHash 与测试向量一致；A 请求未返回时切到 B，A 的迟到结果不出现；发送文本与预览逐字一致。
+假 Outlook 测试页 + **真实 mock**（`cd app/service && npm run dev` → `http://localhost:8787`，CORS 已开）：fixture-0 文本生成的 selectionHash 与服务端重算一致（序列化规则见 `shared/types.ts` 尾注——hash 算错会收到 400，错误体的 `devExpectedSelectionHash` 可用来核对，但接入层必须自己算对）；A 请求未返回时切到 B，A 的迟到结果不出现；发送文本与预览逐字一致。注意 **mock 只认 fixtures 目录里已标注样本的文本**（目前 fixture-0），测其他邮件需请人2 在 `app/data/fixtures/` 加目录后重启 mock。
 
 ## 运行
 

@@ -18,6 +18,10 @@
 
 fake-indexeddb 单测覆盖：账号隔离（A 区数据 B 区不可见）；重复保存同一 candidateId 只产生一条任务；事务中断回滚且草稿保留；过期修订号（expectedVersions 不符）提交被拒；Reminder 唯一键去重。
 
+## fixtures 与 mock 的关系
+
+`app/data/fixtures/` 是 **mock 服务的直接数据源**：mock 启动时自动加载每个子目录的 `原文.txt` + `gold.json`，按请求段落全文匹配返回。**新增 fixture 目录 = 扩展 mock 的返回范围**（无需改服务代码），加完重启 `npm run dev` 生效。gold 必须与 v1 响应同构、偏移逐字可定位（照 fixture-0 的写法）。
+
 ## 运行
 
 `npm test`（vitest + fake-indexeddb）。开发期不需要真实账号与 Graph 授权（D5 联调才接）。

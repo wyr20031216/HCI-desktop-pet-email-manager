@@ -22,4 +22,4 @@ fixture-0 渲染三字段卡片 + 引文回跳正确；17:00 截止选 18:00 提
 
 ## 运行
 
-`npm run dev`（cards/dev.html 独立挂载 + fixture 注入 + 内存存储替身）。不等外壳与服务。
+`npm run dev`（cards/dev.html 独立挂载）+ **真实 mock**（`cd app/service && npm run dev` → `:8787`；或直接 import `../data/fixtures/fixture-0/gold.json` 做静态渲染）。fixture-0 自带三种 check 状态可渲染：action/owner 为 `located`（含 [3,7)/[1,3) 偏移）、dueRaw 为 `missing`；**测 `unverified` 降级态**给请求加头 `X-Fault: bad_quote`（引文清空、check 降级）。需要更多分类场景（info_only/needs_review）请人2 补 fixture。不等外壳。

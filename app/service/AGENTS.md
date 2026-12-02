@@ -2,6 +2,8 @@
 
 先读 `../AGENTS.md` 与 `../../DEV-DESIGN.md` 的 §0 和 M4/M5/M6 章。只允许修改 `app/service/`。
 
+> **当前状态（mock 已实现，契约测试全绿）**：`mock.mjs` 已实现 fixture 匹配往返、selectionHash 重算校验、五种故障注入与 CORS，`npm test` 9 用例通过。**你的剩余任务**：① M4 真令牌五项校验（当前是可降级的格式校验）② M5 BailianProvider（`MOCK=0` 路径，接口已留在 mock 结构里）③ M6 `verifyResult` 引文定位纯函数——注意当前 mock 直接回 gold 的 located 偏移、**不做真实核验**，把 M6 算法接进服务端路径并用边界样例补测。
+
 ## 对外接口（唯一耦合面）
 
 - `POST /api/v1/mail-analysis`：请求/响应/错误契约见 DEV-DESIGN §0.1–0.2，类型在 `app/shared/types.ts`

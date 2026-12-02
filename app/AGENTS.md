@@ -15,6 +15,7 @@ AI 编码助手进入任何一个子目录开发前，先读本文件。项目 =
 
 ## 必读契约
 
+- **mock 分析服务已部署**：`cd app/service && npm run dev` → `http://localhost:8787`（用法、故障注入、调试技巧见 `app/service/README.md`）。前端开发一律打此地址，禁止自造假响应；mock 只返回 `app/data/fixtures/` 已标注样本
 - 开发规格唯一依据：仓库根 `DEV-DESIGN.md`。先读其 §0（契约表 / 错误码 / 枚举 / 限额），再读自己模块的章节
 - 契约代码：`app/shared/`（types.ts / storage-api.ts / access-api.ts / ui-api.ts / task-api.ts / rule-api.ts），import 使用，禁止复制重定义
 - 枚举一律英文码：`action_required` / `info_only` / `needs_review`；`located` / `unverified` / `missing`。界面文案走前端字典

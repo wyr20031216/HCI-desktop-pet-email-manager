@@ -24,4 +24,4 @@
 
 ## 运行
 
-`npm run dev`（rules/dev.html 独立挂载）+ `npm test`（vitest 纯函数单测，基于 fixture-0 与 A/B/C 样本）。
+`npm run dev`（rules/dev.html 独立挂载）+ `npm test`（vitest 纯函数单测）。判定输入用 fixture-0（classification=`action_required`）；构造 info_only / needs_review 场景优先用本地样本对象做纯函数测试，需要走 mock 时请人2 在 `app/data/fixtures/` 补对应样本目录。

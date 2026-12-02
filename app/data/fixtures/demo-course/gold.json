@@ -1,0 +1,35 @@
+{
+  "requestId": "<echo-request-id>",
+  "bodyVersion": "<echo-body-version>",
+  "selectionHash": "<echo-selection-hash>",
+  "modelVersion": "mock",
+  "templateVersion": "mock-v0",
+  "summary": [
+    {
+      "text": {
+        "value": "课程教室变更通知",
+        "evidence": {
+          "paragraphId": "P1",
+          "quote": "周三的人机交互课改在 A203 教室上课。",
+          "start": 0,
+          "end": 21
+        },
+        "check": "located"
+      }
+    }
+  ],
+  "classification": {
+    "value": "info_only",
+    "reason": {
+      "value": "课程教室变更通知",
+      "evidence": {
+        "paragraphId": "P1",
+        "quote": "周三的人机交互课改在 A203 教室上课。",
+        "start": 0,
+        "end": 21
+      },
+      "check": "located"
+    }
+  },
+  "actions": []
+}

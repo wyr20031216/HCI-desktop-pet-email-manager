@@ -1,0 +1,35 @@
+{
+  "requestId": "<echo-request-id>",
+  "bodyVersion": "<echo-body-version>",
+  "selectionHash": "<echo-selection-hash>",
+  "modelVersion": "mock",
+  "templateVersion": "mock-v0",
+  "summary": [
+    {
+      "text": {
+        "value": "旧通知仅供存档",
+        "evidence": {
+          "paragraphId": "P1",
+          "quote": "当前无需提交",
+          "start": 10,
+          "end": 16
+        },
+        "check": "located"
+      }
+    }
+  ],
+  "classification": {
+    "value": "info_only",
+    "reason": {
+      "value": "旧通知仅供存档",
+      "evidence": {
+        "paragraphId": "P1",
+        "quote": "当前无需提交",
+        "start": 10,
+        "end": 16
+      },
+      "check": "located"
+    }
+  },
+  "actions": []
+}

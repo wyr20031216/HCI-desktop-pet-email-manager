@@ -1,0 +1,9 @@
+{
+  "name": "@mailpet/service",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node mock.mjs",
+    "test": "node --test test.mjs"
+  }
+}

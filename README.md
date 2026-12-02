@@ -11,7 +11,7 @@ Interactive prototypes for an Outlook AI mail assistant (desktop pet), with two 
 
 **在线体验 / Try it online (GitHub Pages)**：<https://wyr20031216.github.io/HCI-desktop-pet-email-manager/>
 
-课程文档 / Course docs: [Hi-Fi-README.md](Hi-Fi-README.md) · [Mid-Fi-README.md](Mid-Fi-README.md)
+原型说明文档（按保真度区分，中英双语）/ Prototype docs (by fidelity, bilingual):
 
-> 开发工作区（9 天计划、模块化开发参考、AGENTS 脚手架与 mock 服务）由团队内部压缩包分发，不在此仓库维护。
-> The dev workspace (9-day plan, module dev reference, scaffold & mock service) is distributed as an internal team package and is not maintained in this repo.
+- Hi-Fi（v3.0）：按功能组织的操作流程见 [PROTOTYPE-HIFI.md](PROTOTYPE-HIFI.md)<br>Feature-by-feature operation walkthrough: see [PROTOTYPE-HIFI.md](PROTOTYPE-HIFI.md)
+- Medium-Fi（v2.1）：结构与组件说明见 [PROTOTYPE-MEDIUM.md](PROTOTYPE-MEDIUM.md)<br>Structure & component notes: see [PROTOTYPE-MEDIUM.md](PROTOTYPE-MEDIUM.md)

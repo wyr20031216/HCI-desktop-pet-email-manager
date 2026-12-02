@@ -1,0 +1,41 @@
+{
+  "_comment": "fixture-0 = 详细设计附录样例。requestId/bodyVersion/selectionHash 为占位，mock 服务按请求回填；modelVersion/templateVersion mock 固定值。",
+  "requestId": "<echo-request-id>",
+  "bodyVersion": "<echo-body-version>",
+  "selectionHash": "<echo-selection-hash>",
+  "modelVersion": "mock",
+  "templateVersion": "mock-v0",
+  "summary": [
+    {
+      "text": {
+        "value": "要求组长提交初稿",
+        "evidence": { "paragraphId": "P1", "quote": "请组长提交初稿。", "start": 0, "end": 8 },
+        "check": "located"
+      }
+    }
+  ],
+  "classification": {
+    "value": "action_required",
+    "reason": {
+      "value": "邮件包含明确动作与办理人",
+      "evidence": { "paragraphId": "P1", "quote": "请组长提交初稿。", "start": 0, "end": 8 },
+      "check": "located"
+    }
+  },
+  "actions": [
+    {
+      "actionId": "a1",
+      "action": {
+        "value": "提交初稿",
+        "evidence": { "paragraphId": "P1", "quote": "提交初稿", "start": 3, "end": 7 },
+        "check": "located"
+      },
+      "owner": {
+        "value": "组长",
+        "evidence": { "paragraphId": "P1", "quote": "组长", "start": 1, "end": 3 },
+        "check": "located"
+      },
+      "dueRaw": { "value": null, "evidence": null, "check": "missing" }
+    }
+  ]
+}

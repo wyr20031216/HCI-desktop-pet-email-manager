@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="MailPet 虚拟邮箱">
+  <title>MailPet · 虚拟邮箱</title>
+  <link rel="stylesheet" href="./inbox.css">
+  <script type="module" src="./inbox.mjs"></script>
+</head>
+<body>
+  <aside class="sidebar" aria-label="邮箱导航">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><span class="icon icon-mail"></span></span><span>MailPet<small>虚拟邮箱</small></span></div>
+    <nav class="folders" aria-label="文件夹">
+      <button type="button" data-folder="inbox" aria-current="page"><span class="icon icon-mail" aria-hidden="true"></span>收件箱<span class="folder-count"></span></button>
+      <button type="button" data-folder="unread"><span class="icon icon-dot" aria-hidden="true"></span>未读<span class="folder-count"></span></button>
+      <button type="button" data-folder="starred"><span class="icon icon-star" aria-hidden="true"></span>星标<span class="folder-count"></span></button>
+      <button type="button" data-folder="archive"><span class="icon icon-box" aria-hidden="true"></span>归档<span class="folder-count"></span></button>
+    </nav>
+    <div class="account">
+      <label for="account">虚拟账号</label>
+      <div class="account-picker">
+        <span class="account-avatar" id="account-avatar" aria-hidden="true"></span>
+        <select id="account" disabled></select>
+      </div>
+    </div>
+  </aside>
+
+  <main class="workspace">
+    <header class="workspace-header">
+      <div>
+        <h1 id="folder-title">收件箱</h1>
+        <p class="folder-meta" id="folder-meta" aria-live="polite">正在加载邮件…</p>
+      </div>
+      <label class="search">
+        <span class="icon icon-search" aria-hidden="true"></span>
+        <span class="sr-only">搜索主题、发件人或正文</span>
+        <input id="query" type="search" placeholder="搜索邮件" autocomplete="off" disabled>
+      </label>
+    </header>
+    <div class="mail-layout" id="mail-layout">
+      <section class="mail-index" aria-label="邮件列表">
+        <div class="index-heading"><span>邮件</span><span id="list-count"></span></div>
+        <ul id="mail-list" class="mail-list"></ul>
+        <p id="list-empty" class="list-empty" role="status">正在加载虚拟邮箱…</p>
+      </section>
+      <article class="reader" id="reader" aria-label="邮件正文">
+        <div class="reader-empty" id="reader-empty">
+          <span class="empty-icon"><span class="icon icon-mail" aria-hidden="true"></span></span>
+          <p>选择一封邮件查看正文</p>
+        </div>
+        <div id="message" hidden>
+          <div class="message-toolbar">
+            <button type="button" id="back" class="quiet-button back-button">邮件列表</button>
+            <button type="button" id="read-toggle" class="quiet-button"></button>
+            <button type="button" id="star-toggle" class="quiet-button" aria-pressed="false"></button>
+            <button type="button" id="archive-toggle" class="quiet-button"></button>
+          </div>
+          <header class="message-header">
+            <h2 id="subject" tabindex="-1"></h2>
+            <div class="message-from">
+              <span id="sender-avatar" class="sender-avatar" aria-hidden="true"></span>
+              <div><strong id="sender"></strong><div class="to-line">收件人 <span id="recipient"></span></div></div>
+              <time id="date"></time>
+            </div>
+          </header>
+          <div class="message-content" id="body"></div>
+          <section class="analysis" aria-labelledby="analysis-title">
+            <div class="analysis-heading">
+              <div><h3 id="analysis-title">邮件分析</h3><p>使用 Mock 服务查看分类、摘要和待办事项。</p></div>
+              <button type="button" id="analyze" class="primary-button">分析邮件</button>
+            </div>
+            <p id="analysis-status" class="analysis-status" role="status" hidden></p>
+            <div id="analysis-result" hidden></div>
+          </section>
+        </div>
+      </article>
+    </div>
+  </main>
+</body>
+</html>

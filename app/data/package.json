@@ -1,0 +1,10 @@
+{
+  "name": "@mailpet/data",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node dev.mjs",
+    "evaluate": "node evaluate.mjs",
+    "test": "node --test data.test.mjs"
+  }
+}

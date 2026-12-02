@@ -1,0 +1,64 @@
+{
+  "accounts": [
+    {
+      "accountId": "demo-alice",
+      "name": "Alice"
+    },
+    {
+      "accountId": "demo-bob",
+      "name": "Bob"
+    }
+  ],
+  "mails": [
+    {
+      "accountId": "demo-alice",
+      "mailId": "demo-course",
+      "fixtureId": "demo-course",
+      "sender": "course@example.test",
+      "subject": "课程教室调整",
+      "locale": "zh-CN",
+      "timeZone": "Asia/Shanghai",
+      "sentAt": "2026-11-30T09:00:00+08:00"
+    },
+    {
+      "accountId": "demo-bob",
+      "mailId": "demo-exam",
+      "fixtureId": "demo-exam",
+      "sender": "exams@example.test",
+      "subject": "确认考试座位",
+      "locale": "zh-CN",
+      "timeZone": "Asia/Shanghai",
+      "sentAt": "2026-11-30T09:00:00+08:00"
+    },
+    {
+      "accountId": "demo-alice",
+      "mailId": "demo-group",
+      "fixtureId": "demo-group",
+      "sender": "team@example.test",
+      "subject": "分组提交",
+      "locale": "zh-CN",
+      "timeZone": "Asia/Shanghai",
+      "sentAt": "2026-11-30T09:00:00+08:00"
+    },
+    {
+      "accountId": "demo-bob",
+      "mailId": "demo-forwarded",
+      "fixtureId": "demo-forwarded",
+      "sender": "course@example.test",
+      "subject": "转发旧通知供存档",
+      "locale": "zh-CN",
+      "timeZone": "Asia/Shanghai",
+      "sentAt": "2026-11-30T09:00:00+08:00"
+    },
+    {
+      "accountId": "demo-alice",
+      "mailId": "demo-multiple",
+      "fixtureId": "demo-multiple",
+      "sender": "team@example.test",
+      "subject": "彩排分工",
+      "locale": "zh-CN",
+      "timeZone": "Asia/Shanghai",
+      "sentAt": "2026-11-30T09:00:00+08:00"
+    }
+  ]
+}

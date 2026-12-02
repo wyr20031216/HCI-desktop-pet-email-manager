@@ -9,6 +9,7 @@
 | 目录骨架 + 各包 AGENTS.md | `app/` 全目录 | 全员认领，读自己的 AGENTS.md |
 | v1 契约草案 | `app/shared/types.ts` | 人1 主评，全员过目后冻结（D1 晚入库） |
 | fixture-0（附录样例） | `app/data/fixtures/fixture-0/` | 人2 核对与 v1 同构后冻结 |
+| **mock 分析服务（已实现并通过契约测试）** | `app/service/`（`npm run dev` → :8787；`npm test`） | 人1 主评代码与契约一致性；确认后标记冻结 |
 
 ## D1 任务（除契约评审外）
 
@@ -24,7 +25,7 @@
 
 | 任务 | 负责人 | 要点与验收 |
 | --- | --- | --- |
-| **Mock 分析服务**（规格见下） | 人1 | D2 晚验收：mock 往返 + 契约测试通过 |
+| Mock 评审收尾（服务已可运行，见上表） | 人1 | 核对故障注入行为与 §0.2 契约一致；补充 team 需要的额外 fixture 场景 |
 | CI + 本地 HTTPS | 人3 主责，人1 配合 | GitHub Actions（typecheck + vitest）跑通；本地 https 证书（office-addin-dev-certs 或 vite-plugin-mkcert），manifest 能引用 |
 | 样本库冻结 | 人2 | 10 开发 + 20 评估封入库；评估集目录权限只读 |
 | 加载项外壳 + 假 Outlook | 人3 | manifest + Office.onReady + ItemChanged + 代次；假 Outlook 页可切换邮件 |
@@ -34,7 +35,7 @@
 
 各包按自己 AGENTS.md 的"实现规格"开工；D3 检查点 = 每人 `npm run dev/test` 独立可跑。
 
-## Mock 分析服务规格（人1 · D1–D2，冷启动钥匙）
+## Mock 分析服务规格（已实现 · `app/service/mock.mjs`，评审与扩展基准）
 
 - 端点即生产端点 `POST /api/v1/mail-analysis`，**mock 是模式不是另一套服务**：`MOCK=1` 时跳过令牌与模型调用，按 selectionHash/段落数从 `app/data/fixtures/` 匹配返回 gold.json
 - 匹配规则：fixture-0 优先（段落 = "请组长提交初稿。" 即命中）；其余按 gold 的 paragraphs 前缀比对，命中失败返回 `invalid_request`（这也是一种测试）

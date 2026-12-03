@@ -16,6 +16,8 @@ const assets = new Map([
   ["/shell.css", ["./shell.css", "text/css"]],
   ["/shell.mjs", ["./shell.mjs", "text/javascript"]],
   ["/access.mjs", ["../access/access.mjs", "text/javascript"]],
+  ["/batch.mjs", ["../access/batch.mjs", "text/javascript"]],
+  ["/batch-panel.mjs", ["./batch-panel.mjs", "text/javascript"]],
   ["/inbox.json", ["../../data/demo-inbox.json", "application/json"]],
 ]);
 const web = http.createServer(async (req, res) => {

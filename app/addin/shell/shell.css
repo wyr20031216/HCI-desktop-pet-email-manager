@@ -30,3 +30,10 @@ textarea{color:inherit;width:100%;min-height:2.8rem;border-radius:.45rem;border:
 [hidden]{display:none!important}
 @media(max-width:57rem){.workspace{display:block;padding-top:1rem}nav{margin-bottom:1rem}#nav{display:flex;flex-wrap:wrap}.columns{grid-template-columns:minmax(9rem,1fr) minmax(0,2fr)}}
 @media(max-width:38rem){.columns{grid-template-columns:1fr}#list{grid-template-columns:repeat(auto-fit,minmax(7rem,1fr))}.workspace{padding:.85rem}header{padding:.85rem;flex-wrap:wrap}}
+#batch-panel{margin-top:1rem;border-top:1px solid #d8ded6;padding-top:1rem}
+#batch-panel summary{cursor:pointer;font-weight:650}
+#batch-panel p,#batch-panel fieldset,#batch-panel button{margin:.65rem 0}
+#batch-mails label{display:block;margin-top:.7rem}
+#batch-mails details{font-size:.85rem;color:#44574c;margin:.2rem 0 .5rem 1.4rem}
+#batch-mails details p,#batch-results{white-space:pre-wrap;overflow-wrap:anywhere}
+#batch-results{padding-left:1.2rem}

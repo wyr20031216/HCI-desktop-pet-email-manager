@@ -1,4 +1,5 @@
 import { createAccess, prepareSelection, readMail } from "./access.mjs";
+import { mountBatchPanel } from "./batch-panel.mjs";
 const $ = id => document.getElementById(id);
 const views = ["今日", "邮件", "任务", "纠错与规则", "验证", "设置"];
 function element(tag, text) {
@@ -47,6 +48,9 @@ async function start() {
   mails.unshift(readMail({ ...inbox.mails[0], mailId: "draft-reminder", subject: "初稿提交提醒" },
     "请组长提交初稿。\n--\n课程项目组"));
   const edits = new Map();
+  mails.push(readMail({ ...inbox.mails[0], mailId: "followup-draft", subject: "初稿提交跟进" },
+    "请组长提交初稿。\n> 上次讨论：先确认提交格式。"));
+  const batchPanel = mountBatchPanel(mails, runtime.endpoint);
   let preview;
   let uiRevision = 0;
   function refreshPreview() {
@@ -95,6 +99,7 @@ async function start() {
   }
   const { navigate } = mountApp({ views: { "设置": () => element("p","当前虚拟账号：" + $("account").selectedOptions[0].textContent + "。可在页面顶部切换账号。") } });
   function changeAccount() {
+    batchPanel.changeAccount($("account").value);
     navigate("邮件", false);
     const accountMails = mails.filter(m => m.accountId === $("account").value);
     $("list").replaceChildren();

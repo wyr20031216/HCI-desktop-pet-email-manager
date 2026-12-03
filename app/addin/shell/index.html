@@ -18,6 +18,17 @@
 <div id="mail-page" class="columns">
 <section aria-labelledby="list-title" class="panel">
 <h2 id="list-title">收件箱</h2><div id="list"></div>
+<details id="batch-panel">
+<summary>批量分析</summary>
+<p id="batch-range" class="muted"></p>
+<button id="scan" type="button">扫描近期邮件</button>
+<fieldset id="batch-choices" hidden><legend>勾选邮件并核对发送内容</legend><div id="batch-mails"></div></fieldset>
+<button id="batch-start" class="primary" hidden disabled>确认批量分析</button>
+<button id="batch-cancel" hidden>取消本批</button>
+<p id="batch-counts" role="status"></p>
+<ul id="batch-results"></ul>
+<button id="batch-retry" hidden>只重试失败邮件</button>
+</details>
 </section>
 <article class="panel reader">
 <h2 id="subject">正在读取邮箱…</h2><p id="sender" class="muted"></p>

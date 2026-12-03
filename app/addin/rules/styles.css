@@ -1,0 +1,28 @@
+.mailpet-page { box-sizing: border-box; font-family: ui-sans-serif, system-ui, -apple-system, "PingFang SC", sans-serif; color: #243c36; background: #fff; line-height: 1.65; padding: clamp(1rem, 4vw, 2rem); border: 1px solid #d9dfd1; border-radius: 1rem; }
+.mailpet-page * { box-sizing: border-box; }
+.mailpet-page h2 { font-size: 1.5rem; }
+.mailpet-page h3 { font-size: 1.1rem; }
+.mailpet-page h4 { margin: 0; }
+.mailpet-page button, .mailpet-page input, .mailpet-page select, .mailpet-page textarea { font: inherit; max-width: 100%; }
+.mailpet-page button { padding: .55rem .9rem; border: 1px solid #486e5c; border-radius: .6rem; color: #264d3a; background: #fff; cursor: pointer; margin: .25rem .3rem .25rem 0; }
+.mailpet-page button:hover { background: #e8f0e4; }
+.mailpet-page button:disabled { cursor: default; opacity: .5; }
+.mailpet-page input, .mailpet-page select, .mailpet-page textarea { padding: .5rem .65rem; border: 1px solid #7d8e80; border-radius: .4rem; color: inherit; background: #fff; }
+.mailpet-page input:not([type="checkbox"]), .mailpet-page select { width: 100%; }
+.mailpet-page textarea { width: 100%; min-height: 12rem; }
+.mailpet-page label { display: block; margin: .8rem 0; }
+.mailpet-page label > :not([type="checkbox"]) { display: block; margin-top: .3rem; }
+.mailpet-page label:has(input[type="checkbox"]) { display: flex; align-items: baseline; gap: .6rem; }
+.mailpet-page label:has(input[type="checkbox"]) input { order: -1; flex: none; }
+.mailpet-page > section, .mailpet-page > fieldset { padding: 1rem 0; border-top: 1px solid #dce2d8; }
+.mailpet-page .mailpet-row { padding: .9rem; margin: .7rem 0; border: 1px solid #d8dfd2; border-radius: .6rem; background: #fafbf7; overflow-wrap: anywhere; }
+.mailpet-page .mailpet-row p { margin: .4rem 0; }
+.mailpet-page .mailpet-evaluation { padding: .7rem 1rem; background: #edf3e7; border-radius: .5rem; }
+.mailpet-page [role="alert"] { padding: 1rem; color: #8a2424; background: #fff0e8; border: 1px solid #b14c35; border-radius: .5rem; }
+.mailpet-page [role="status"]:empty { display: none; }
+.mailpet-page fieldset { min-width: 0; border: 1px solid #a9b5a4; border-radius: .5rem; margin: 1rem 0; }
+.mailpet-page summary { cursor: pointer; padding: .6rem 0; font-weight: 600; }
+.mailpet-page details { margin: .6rem 0; }
+.mailpet-page :focus-visible { outline: 3px solid #985500; outline-offset: 3px; }
+.mailpet-page [hidden] { display: none !important; }
+@media (max-width: 420px) { .mailpet-page button { width: 100%; } }

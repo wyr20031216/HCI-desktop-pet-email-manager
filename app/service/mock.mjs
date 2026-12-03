@@ -1,52 +1,24 @@
 #!/usr/bin/env node
 /**
- * MailPet mock 分析服务（PHASE0.md 规格 · 人1 的 D1–D2 交付物）
- * 零依赖，Node >= 18。默认 mock 模式；MOCK=0 预留给真实 provider（M5，BailianProvider）。
- * 故障注入：请求头 X-Fault 或查询参数 ?fail=
- *   invalid_json | bad_quote | rate_limited | provider_error | timeout
+ * MailPet 分析服务入口（M4 受理 → M5 Provider → M6 核验）
+ * 默认 mock 模式（MOCK=1）；MOCK=0 + DASHSCOPE_API_KEY 切换真实百炼调用。
+ * 故障注入：请求头 X-Fault 或 ?fail= invalid_json | bad_quote | rate_limited | provider_error | timeout
  */
 import http from 'node:http';
 import { createHash } from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { validateAuth } from './auth.mjs';
+import { createProvider, loadFixtures, NoFixtureError } from './providers.mjs';
+import { verifyResult } from './verify.mjs';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
-const FIXTURES_DIR = path.resolve(__dirname, '..', 'data', 'fixtures');
 const LIMITS = { maxParagraphs: 30, maxCodePoints: 12000, requestTimeoutMs: 20000 };
 
-// ---------- selectionHash：无额外空白 UTF-8 JSON 数组 [[id,text],...] 的 SHA-256 ----------
+// selectionHash：无额外空白 UTF-8 JSON 数组 [[id,text],...] 的 SHA-256（契约 §0.1）
 export function computeSelectionHash(paragraphs) {
   const json = JSON.stringify(paragraphs.map((p) => [p.id, p.text]));
   return createHash('sha256').update(Buffer.from(json, 'utf8')).digest('hex');
 }
 
-// ---------- fixtures ----------
-function loadFixtures() {
-  const fixtures = [];
-  for (const d of fs.readdirSync(FIXTURES_DIR, { withFileTypes: true })) {
-    if (!d.isDirectory()) continue;
-    const base = path.join(FIXTURES_DIR, d.name);
-    const goldPath = path.join(base, 'gold.json');
-    const textPath = path.join(base, '原文.txt');
-    if (!fs.existsSync(goldPath) || !fs.existsSync(textPath)) continue;
-    const gold = JSON.parse(fs.readFileSync(goldPath, 'utf8'));
-    const text = fs.readFileSync(textPath, 'utf8').replace(/\r\n/g, '\n').trim();
-    fixtures.push({ name: d.name, gold, text });
-  }
-  fixtures.sort((a, b) => (a.name === 'fixture-0' ? -1 : b.name === 'fixture-0' ? 1 : 0));
-  return fixtures;
-}
-
-const FIXTURES = loadFixtures();
-
-function matchFixture(paragraphs) {
-  const text = paragraphs.map((p) => p.text).join('\n').trim();
-  return FIXTURES.find((f) => f.text === text);
-}
-
-// ---------- 校验 ----------
 function validateRequest(req) {
   if (!req || typeof req !== 'object') return '请求体必须是 JSON 对象';
   if (!req.requestId) return 'requestId 必填（客户端生成 UUID）';
@@ -57,8 +29,7 @@ function validateRequest(req) {
   const ids = new Set();
   let codePoints = 0;
   for (const p of req.paragraphs) {
-    if (!p || typeof p.id !== 'string' || !p.id || typeof p.text !== 'string' || !p.text)
-      return '段号与文本均不得为空';
+    if (!p || typeof p.id !== 'string' || !p.id || typeof p.text !== 'string' || !p.text) return '段号与文本均不得为空';
     if (ids.has(p.id)) return `段号重复：${p.id}`;
     ids.add(p.id);
     codePoints += Array.from(p.text).length;
@@ -68,7 +39,6 @@ function validateRequest(req) {
   return null;
 }
 
-// ---------- 响应工具 ----------
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
@@ -79,16 +49,20 @@ function send(res, status, body, extraHeaders = {}) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', ...CORS, ...extraHeaders });
   res.end(typeof body === 'string' ? body : JSON.stringify(body));
 }
-
 function sendError(res, status, requestId, code, retryable, extra = {}, headers = {}) {
   send(res, status, { requestId: requestId ?? null, code, retryable, ...extra }, headers);
 }
 
-// ---------- 处理一次分析请求 ----------
+const provider = createProvider(process.env);
+
 function handleAnalysis(req, res, fault) {
+  // M4：令牌校验
+  const auth = validateAuth(req, process.env);
+  if (!auth.ok) return sendError(res, auth.status, null, auth.code, false, { message: auth.message });
+
   let chunks = '';
   req.on('data', (c) => (chunks += c));
-  req.on('end', () => {
+  req.on('end', async () => {
     let body;
     try {
       body = JSON.parse(chunks);
@@ -98,7 +72,6 @@ function handleAnalysis(req, res, fault) {
     const invalid = validateRequest(body);
     if (invalid) return sendError(res, 400, body.requestId, 'invalid_request', false, { message: invalid });
 
-    // selectionHash 服务端重算核对（契约 §0.1）
     const expected = computeSelectionHash(body.paragraphs);
     if (body.selectionHash !== expected) {
       return sendError(res, 400, body.requestId, 'invalid_request', false, {
@@ -107,17 +80,10 @@ function handleAnalysis(req, res, fault) {
       });
     }
 
-    const fixture = matchFixture(body.paragraphs);
-    if (!fixture) {
-      return sendError(res, 400, body.requestId, 'invalid_request', false, {
-        message: '未匹配到 fixture：段落文本与 app/data/fixtures/ 下任一样本不符（mock 只返回已标注样本）',
-      });
-    }
+    const echo = { requestId: body.requestId, bodyVersion: body.bodyVersion, selectionHash: body.selectionHash };
 
-    // 故障注入（任何注入均不产生任务）
-    if (fault === 'invalid_json') {
-      return send(res, 200, '{"broken":', { 'X-Mock-Fault': 'invalid_json' });
-    }
+    // 传输层故障注入（不产生任务）
+    if (fault === 'invalid_json') return send(res, 200, '{"broken":', { 'X-Mock-Fault': 'invalid_json' });
     if (fault === 'rate_limited') {
       return sendError(res, 429, body.requestId, 'rate_limited', true, { retryAfterSeconds: 30 }, { 'Retry-After': '30' });
     }
@@ -128,35 +94,78 @@ function handleAnalysis(req, res, fault) {
       setTimeout(() => sendError(res, 504, body.requestId, 'timeout', true), LIMITS.requestTimeoutMs);
       return;
     }
-    if (fault === 'bad_quote') {
-      const bad = structuredClone(fixture.gold);
-      delete bad._comment;
-      for (const a of bad.actions ?? []) {
-        a.action.check = 'unverified';
-        a.action.evidence = null;
+
+    // M5：模型调用 → 原始输出（真实供应商返回 JSON 字符串，统一解析为对象）
+    let raw;
+    try {
+      raw = await provider.invoke(body);
+      if (typeof raw === 'string') raw = JSON.parse(raw);
+    } catch (e) {
+      if (e instanceof SyntaxError) {
+        return sendError(res, 502, body.requestId, 'provider_error', true, { message: '模型输出不是合法 JSON' });
       }
-      return send(res, 200, { ...bad, ...echo(body), modelVersion: 'mock', templateVersion: 'mock-v0' }, { 'X-Mock-Fault': 'bad_quote' });
+      if (e instanceof NoFixtureError) {
+        return sendError(res, 400, body.requestId, 'invalid_request', false, { message: e.message });
+      }
+      if (e.code === 'timeout') return sendError(res, 504, body.requestId, 'timeout', true);
+      if (e.code === 'rate_limited') {
+        return sendError(res, 429, body.requestId, 'rate_limited', true, { retryAfterSeconds: Number(e.retryAfter) || 30 }, { 'Retry-After': String(e.retryAfter || 30) });
+      }
+      return sendError(res, 502, body.requestId, 'provider_error', true, { message: e.message });
     }
 
-    // 正常返回：gold 内容 + 回送字段（requestId/bodyVersion/selectionHash 原样回传）
-    const gold = structuredClone(fixture.gold);
-    delete gold._comment;
-    send(res, 200, { ...gold, ...echo(body), modelVersion: 'mock', templateVersion: 'mock-v0' });
+    // 引文故障注入：把动作引文改成原文中不存在的句子 → M6 必然判 unverified
+    if (fault === 'bad_quote') {
+      for (const a of raw.actions ?? []) {
+        if (a.action?.evidence) a.action.evidence.quote = '这句引文在原段落中不存在';
+      }
+    }
+
+    // M6：结构检查 + 引文定位（位置一律由服务端重算）
+    const verified = verifyResult(raw, body.paragraphs);
+    if (!verified.ok) {
+      return sendError(res, 502, body.requestId, 'provider_error', true, { message: verified.message });
+    }
+    send(res, 200, { ...verified, ...echo, modelVersion: provider.modelVersion, templateVersion: provider.templateVersion });
   });
 }
 
-function echo(body) {
-  return { requestId: body.requestId, bodyVersion: body.bodyVersion, selectionHash: body.selectionHash };
-}
-
-// ---------- server ----------
 export function createServer() {
-  return http.createServer((req, res) => {
+  return http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     const fault = req.headers['x-fault'] || url.searchParams.get('fail') || '';
     if (req.method === 'OPTIONS') return send(res, 204, '');
     if (req.method === 'GET' && url.pathname === '/') {
-      return send(res, 200, { ok: true, mode: 'mock', fixtures: FIXTURES.map((f) => f.name) });
+      return send(res, 200, {
+        ok: true,
+        mode: provider.name,
+        modelVersion: provider.modelVersion,
+        fixtures: loadFixtures().map((f) => f.name),
+      });
+    }
+    // 浏览器演示：把指定 fixture 走完整管线（Provider→M6）并返回核验结果；?fault=bad_quote 可看降级态
+    if (req.method === 'GET' && url.pathname === '/demo') {
+      const fault = url.searchParams.get('fault') || '';
+      const fixtures = loadFixtures();
+      const name = url.searchParams.get('fixture') || fixtures[0]?.name;
+      const fixture = fixtures.find((f) => f.name === name);
+      if (!fixture) return sendError(res, 404, null, 'invalid_request', false, { message: `没有 fixture：${name}` });
+      const paragraphs = fixture.text.split('\n').filter(Boolean).map((t, i) => ({ id: `P${i + 1}`, text: t }));
+      try {
+        let raw = await provider.invoke({ paragraphs, locale: 'zh-CN', timeZone: 'Asia/Shanghai', sentAt: null });
+        if (typeof raw === 'string') raw = JSON.parse(raw);
+        if (fault === 'bad_quote') for (const a of raw.actions ?? []) if (a.action?.evidence) a.action.evidence.quote = '这句引文在原段落中不存在';
+        const verified = verifyResult(raw, paragraphs);
+        if (!verified.ok) return sendError(res, 502, null, 'provider_error', true, { message: verified.message });
+        return send(res, 200, {
+          _demo: { fixture: name, fault: fault || 'none', paragraphs },
+          ...verified,
+          modelVersion: provider.modelVersion,
+          templateVersion: provider.templateVersion,
+        });
+      } catch (e) {
+        return sendError(res, 502, null, 'provider_error', true, { message: e.message });
+      }
     }
     if (req.method === 'POST' && url.pathname === '/api/v1/mail-analysis') {
       return handleAnalysis(req, res, String(fault));
@@ -165,11 +174,9 @@ export function createServer() {
   });
 }
 
-// 直接运行时启动；被 import（测试）时不启动
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && import.meta.url === new URL('file:///' + process.argv[1].replace(/\\/g, '/')).href) {
   createServer().listen(PORT, () => {
-    console.log(`MailPet mock service listening on http://localhost:${PORT}`);
-    console.log(`mode=mock  fixtures=${FIXTURES.map((f) => f.name).join(', ')}`);
+    console.log(`MailPet analysis service (${provider.name}) on http://localhost:${PORT}`);
     console.log(`fault injection: X-Fault: invalid_json | bad_quote | rate_limited | provider_error | timeout`);
   });
 }

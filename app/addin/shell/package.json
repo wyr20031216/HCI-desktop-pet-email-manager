@@ -1,0 +1,6 @@
+{
+  "name": "@mailpet/fake-shell",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev:fake": "node dev.mjs", "test": "node --test ../access/access.test.mjs ../access/batch.test.mjs" }
+}

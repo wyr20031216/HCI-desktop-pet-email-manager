@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MailPet · 虚拟邮箱</title>
+<link rel="stylesheet" href="/shell.css">
+<script type="module" src="/shell.mjs"></script>
+</head>
+<body>
+<header><div class="brand"><span class="envelope" aria-hidden="true"></span>MailPet</div>
+<label>虚拟账号 <select id="account" disabled></select></label></header>
+<div class="workspace">
+<nav aria-label="MailPet 导航"><strong>工作空间</strong><div id="nav"></div></nav>
+<main>
+<h1 id="title" tabindex="-1">邮件</h1>
+<div id="other" hidden></div>
+<div id="mail-page" class="columns">
+<section aria-labelledby="list-title" class="panel">
+<h2 id="list-title">收件箱</h2><div id="list"></div>
+<details id="batch-panel">
+<summary>批量分析</summary>
+<p id="batch-range" class="muted"></p>
+<button id="scan" type="button">扫描近期邮件</button>
+<fieldset id="batch-choices" hidden><legend>勾选邮件并核对发送内容</legend><div id="batch-mails"></div></fieldset>
+<button id="batch-start" class="primary" hidden disabled>确认批量分析</button>
+<button id="batch-cancel" hidden>取消本批</button>
+<p id="batch-counts" role="status"></p>
+<ul id="batch-results"></ul>
+<button id="batch-retry" hidden>只重试失败邮件</button>
+</details>
+</section>
+<article class="panel reader">
+<h2 id="subject">正在读取邮箱…</h2><p id="sender" class="muted"></p>
+<div id="original"></div>
+<fieldset><legend>选择发送的段落</legend><div id="edits"></div></fieldset>
+<section aria-labelledby="preview-title" class="preview">
+<h3 id="preview-title">发送预览</h3><small>接收方 · 本地模拟分析服务</small>
+<div id="preview"></div></section>
+<button id="send" class="primary" disabled>确认并分析</button>
+<p id="status" role="status" aria-live="polite"></p>
+<div id="result"></div>
+</article></div></main></div></body></html>

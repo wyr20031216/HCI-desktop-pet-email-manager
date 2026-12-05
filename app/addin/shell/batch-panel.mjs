@@ -1,7 +1,7 @@
 import { prepareSelection } from "./access.mjs";
 import { createBatch, scanInbox } from "./batch.mjs";
 
-export function mountBatchPanel(mails, endpoint) {
+export function mountBatchPanel(mails, endpoint, saveResult) {
   const get = id => document.getElementById(id);
   const choices = get("batch-mails");
   const start = get("batch-start");
@@ -33,7 +33,7 @@ export function mountBatchPanel(mails, endpoint) {
     get("batch-counts").textContent = entries.length
       ? (active ? "进行中 · " : "") + "已分析 " + success + " / 失败 " + failures.length + " / 未分析 " + skipped
       : "";
-    const labels = { waiting: "等待", running: "分析中", success: "已分析", failed: "失败", skipped: "未分析" };
+    const labels = { waiting: "等待", running: "分析中", saving: "正在保存", success: "已分析", failed: "失败", skipped: "未分析" };
     get("batch-results").replaceChildren(...entries.map(item => {
       const li = document.createElement("li");
       li.textContent = item.selection.mail.subject + " · " + labels[item.status];
@@ -76,7 +76,10 @@ export function mountBatchPanel(mails, endpoint) {
     changeAccount(id) {
       batch?.cancelBatch();
       account = id;
-      batch = createBatch(id, endpoint, render);
+      const next = createBatch(id, endpoint, (entries, active) => {
+        if (batch === next) render(entries, active);
+      }, fetch, saveResult);
+      batch = next;
       options = [];
       choices.replaceChildren();
       get("batch-choices").hidden = true;

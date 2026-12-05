@@ -1,5 +1,7 @@
 import { createAccess, prepareSelection, readMail } from "./access.mjs";
 import { mountBatchPanel } from "./batch-panel.mjs";
+import { createAccountManager } from "./account.mjs";
+import { mountRules, mountValidation } from "../rules/pages.ts";
 const $ = id => document.getElementById(id);
 const views = ["今日", "邮件", "任务", "纠错与规则", "验证", "设置"];
 function element(tag, text) {
@@ -10,10 +12,13 @@ function element(tag, text) {
 export function createStubPage(name) {
   return element("p", name + "页面待接入。");
 }
-export function mountApp({ views: pages = {} } = {}) {
+export function mountApp({ views: pages = {}, mounts = {}, onNavigate } = {}) {
   const buttons = new Map();
+  let mounted;
   function navigate(view, focus = true) {
     if (!buttons.has(view)) return;
+    mounted?.dispose();
+    mounted = undefined;
     for (const [name, button] of buttons) {
       if (name === view) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
@@ -22,7 +27,9 @@ export function mountApp({ views: pages = {} } = {}) {
     $("mail-page").hidden = view !== "邮件";
     $("other").hidden = view === "邮件";
     $("other").replaceChildren();
-    if (view !== "邮件") $("other").append(pages[view]?.() ?? createStubPage(view));
+    if (mounts[view]) mounted = mounts[view]($("other"));
+    else if (view !== "邮件") $("other").append(pages[view]?.() ?? createStubPage(view));
+    onNavigate?.(view);
     if (focus) $("title").focus();
   }
   for (const view of views) {
@@ -50,9 +57,26 @@ async function start() {
   const edits = new Map();
   mails.push(readMail({ ...inbox.mails[0], mailId: "followup-draft", subject: "初稿提交跟进" },
     "请组长提交初稿。\n> 上次讨论：先确认提交格式。"));
-  const batchPanel = mountBatchPanel(mails, runtime.endpoint);
+  const accounts = createAccountManager();
+  let session;
+  const batchPanel = mountBatchPanel(mails, runtime.endpoint, async (mail, result, current) => {
+    await accounts.save(mail, result, current);
+    if (current() && mail === access.getCurrentMail()) await showSaved();
+  });
   let preview;
   let uiRevision = 0;
+  let readRevision = 0;
+  async function showSaved() {
+    const revision = ++readRevision;
+    const mail = access.getCurrentMail();
+    if (!mail || mail.accountId !== session?.id) return;
+    try {
+      const label = await accounts.savedLabel(session, mail.mailId);
+      if (revision === readRevision) $("saved-classification").textContent = label;
+    } catch {
+      if (revision === readRevision) $("saved-classification").textContent = "读取本地分类失败，请重新打开邮件。";
+    }
+  }
   function refreshPreview() {
     uiRevision++;
     access.invalidate();
@@ -66,6 +90,8 @@ async function start() {
   }
   function openMail(mail) {
     access.setMail(mail);
+    $("saved-classification").textContent = "";
+    void showSaved();
     edits.clear();
     $("subject").textContent = mail.subject;
     $("sender").textContent = mail.sender;
@@ -97,8 +123,43 @@ async function start() {
     for (const b of $("list").children) b.setAttribute("aria-current",String(b.dataset.id === mail.mailId));
     refreshPreview();
   }
-  const { navigate } = mountApp({ views: { "设置": () => element("p","当前虚拟账号：" + $("account").selectedOptions[0].textContent + "。可在页面顶部切换账号。") } });
+  function settings() {
+    const panel = element("section", "");
+    const name = $("account").selectedOptions[0].textContent;
+    const id = session.id;
+    const clear = element("button", "清除此账号的本机数据");
+    const message = element("p", "");
+    message.setAttribute("role", "status");
+    clear.onclick = async () => {
+      if (!window.confirm(`清除 ${name} 在本浏览器的分析记录、任务、规则和标签？此操作无法撤销。`)) return;
+      clear.disabled = true;
+      batchPanel.changeAccount(id);
+      refreshPreview();
+      session = accounts.bind(id);
+      ++readRevision;
+      $("saved-classification").textContent = "";
+      try {
+        await accounts.clear(id);
+        message.textContent = name + " 的本机数据已清除。";
+      } catch (error) {
+        message.textContent = "清除失败：" + error.message;
+      } finally {
+        clear.disabled = false;
+      }
+    };
+    panel.append(element("p", "当前虚拟账号：" + name), clear, message);
+    return panel;
+  }
+  const { navigate } = mountApp({
+    views: { "设置": settings },
+    mounts: {
+      "纠错与规则": container => mountRules(container, { service: session.rules }),
+      "验证": container => mountValidation(container, { service: session.rules }),
+    },
+    onNavigate(view) { if (view === "邮件" && session) void showSaved(); },
+  });
   function changeAccount() {
+    session = accounts.bind($("account").value);
     batchPanel.changeAccount($("account").value);
     navigate("邮件", false);
     const accountMails = mails.filter(m => m.accountId === $("account").value);
@@ -116,14 +177,19 @@ async function start() {
   $("account").onchange = changeAccount;
   $("send").onclick = async () => {
     const version = uiRevision;
+    const mail = access.getCurrentMail();
     $("send").disabled = true;
     $("status").textContent = "正在分析所选段落…";
     $("result").replaceChildren();
     try {
       const result = await access.analyzeSelection(preview);
       if (!result || version !== uiRevision) return;
-      $("status").textContent = "分析完成";
       $("result").replaceChildren(...result.summary.map(item => element("p",item.text.value ?? "")));
+      $("status").textContent = "分析完成，正在保存…";
+      await accounts.save(mail, result, () => version === uiRevision);
+      if (version !== uiRevision) return;
+      $("status").textContent = "分析完成，已保存到当前账号。";
+      await showSaved();
     } catch (error) {
       if (version === uiRevision) $("status").textContent = error.message;
     } finally {

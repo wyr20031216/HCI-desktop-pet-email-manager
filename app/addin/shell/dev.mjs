@@ -1,6 +1,7 @@
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { once } from "node:events";
+import { stripTypeScriptTypes } from "node:module";
 
 // The personal demo always uses the repository's local fixture provider.
 process.env.MOCK = "1";
@@ -18,8 +19,14 @@ const assets = new Map([
   ["/access.mjs", ["../access/access.mjs", "text/javascript"]],
   ["/batch.mjs", ["../access/batch.mjs", "text/javascript"]],
   ["/batch-panel.mjs", ["./batch-panel.mjs", "text/javascript"]],
+  ["/account.mjs", ["./account.mjs", "text/javascript"]],
+  ["/storage/index.ts", ["../storage/index.ts", "text/javascript"]],
+  ["/rules/styles.css", ["../rules/styles.css", "text/css"]],
   ["/inbox.json", ["../../data/demo-inbox.json", "application/json"]],
 ]);
+for (const module of ["pages", "service", "engine", "types"]) {
+  assets.set(`/rules/${module}.ts`, [`../rules/${module}.ts`, "text/javascript"]);
+}
 const web = http.createServer(async (req, res) => {
   try {
     const path = new URL(req.url, "http://localhost").pathname;
@@ -29,7 +36,10 @@ const web = http.createServer(async (req, res) => {
     const asset = assets.get(path) ?? (fixture && [`../../data/fixtures/${fixture[1]}/原文.txt`, "text/plain"]);
     if (!asset) return res.writeHead(404).end();
     const data = await readFile(new URL(asset[0], import.meta.url));
-    res.writeHead(200, { "Content-Type": asset[1] + "; charset=utf-8", "Cache-Control": "no-store" }).end(data);
+    const body = asset[0].endsWith(".ts")
+      ? stripTypeScriptTypes(data.toString("utf8"), { mode: "transform" })
+      : data;
+    res.writeHead(200, { "Content-Type": asset[1] + "; charset=utf-8", "Cache-Control": "no-store" }).end(body);
   } catch (error) {
     res.writeHead(error.code === "ENOENT" ? 404 : 500).end();
   }

@@ -10,7 +10,7 @@ export function scanInbox(mails, accountId, now = Date.now()) {
 }
 
 // Each instance belongs to one account. Single-mail and batch requests have independent guards.
-export function createBatch(accountId, endpoint, onChange, send = fetch) {
+export function createBatch(accountId, endpoint, onChange, send = fetch, saveResult) {
   let entries = [];
   let currentRun;
 
@@ -27,7 +27,7 @@ export function createBatch(accountId, endpoint, onChange, send = fetch) {
     }
     let next = 0;
     async function worker() {
-      while (currentRun === runId && next < queue.length) {
+      while (currentRun === runId && !runId.cancelled && next < queue.length) {
         const item = queue[next++];
         const access = createAccess(endpoint, send);
         runId.active.add(access);
@@ -36,11 +36,16 @@ export function createBatch(accountId, endpoint, onChange, send = fetch) {
         notify();
         try {
           const result = await access.analyzeSelection(item.selection);
-          if (currentRun !== runId) return;
+          if (currentRun !== runId || runId.cancelled) return;
+          if (saveResult) {
+            item.status = "saving";
+            notify();
+            await saveResult(item.selection.mail, result, () => currentRun === runId);
+          }
           item.result = result;
           item.status = "success";
         } catch (error) {
-          if (currentRun !== runId) return;
+          if (currentRun !== runId || item.status === "skipped") return;
           item.status = "failed";
           item.error = error.message;
         } finally {
@@ -68,8 +73,9 @@ export function createBatch(accountId, endpoint, onChange, send = fetch) {
     },
     cancelBatch() {
       if (!currentRun) return;
+      currentRun.cancelled = true;
       for (const access of currentRun.active) access.invalidate();
-      currentRun = undefined;
+      if (!entries.some(item => item.status === "saving")) currentRun = undefined;
       for (const item of entries) {
         if (item.status === "running" || item.status === "waiting") item.status = "skipped";
       }

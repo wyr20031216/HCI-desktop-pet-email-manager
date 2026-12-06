@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MailPet · 人4独立开发页</title>
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    :root{font-family:Inter,"Microsoft YaHei",sans-serif;color:#21372f;background:#f5f6f1}
+    *{box-sizing:border-box}body{margin:0}header{background:#203f35;color:#fff;padding:1rem clamp(1rem,4vw,3rem)}
+    .dev-shell{max-width:72rem;margin:auto;padding:1.2rem clamp(1rem,4vw,3rem) 3rem;display:grid;gap:1rem}
+    .dev-brand{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+    .dev-brand strong{font-size:1.35rem;letter-spacing:-.03em}.dev-brand span{color:#d5e4dc;font-size:.9rem}
+    .dev-actions,.dev-nav{display:flex;flex-wrap:wrap;gap:.6rem}.dev-actions{margin-top:1rem}
+    .dev-actions button,.dev-nav button{font:inherit;cursor:pointer;border:1px solid #b8c7bb;border-radius:.5rem;padding:.55rem .8rem;background:#fff;color:#21372f}
+    .dev-actions button{background:#2e5e48;color:#fff;border-color:#2e5e48}
+    .dev-nav button[aria-current=page]{background:#dceadf;border-color:#91aa98;font-weight:700}
+    #dev-status{min-height:1.5em;color:#d5e4dc;font-size:.9rem}
+    #content{background:#fff;border:1px solid #d8ded6;border-radius:.9rem;padding:clamp(1rem,3vw,1.8rem);min-height:22rem}
+    .dev-note{color:#596c62;font-size:.88rem;line-height:1.55}
+    .dev-error{color:#a33b32;font-weight:700}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="dev-brand">
+      <div><strong>MailPet · 人4</strong><div class="dev-note">分析卡片、任务与提醒独立联调页</div></div>
+      <span>真实 mock · fixture 驱动</span>
+    </div>
+    <div class="dev-actions">
+      <button id="load-fixture-0" type="button">加载 fixture-0</button>
+      <button id="load-multiple" type="button">加载多事项</button>
+      <button id="load-bad-quote" type="button">测试待核对</button>
+    </div>
+    <p id="dev-status" role="status" aria-live="polite">正在连接本地 mock 分析服务…</p>
+  </header>
+  <main class="dev-shell">
+    <nav class="dev-nav" aria-label="人4页面导航">
+      <button id="nav-mail" type="button" aria-current="page">邮件结果</button>
+      <button id="nav-today" type="button">今日</button>
+      <button id="nav-tasks" type="button">任务 <span id="task-count" aria-label="任务数量">0</span></button>
+    </nav>
+    <section id="content" aria-live="polite"></section>
+  </main>
+  <script type="module" src="/dev.ts"></script>
+</body>
+</html>

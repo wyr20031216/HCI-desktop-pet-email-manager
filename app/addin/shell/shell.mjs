@@ -5,7 +5,11 @@ import { createMailboxState, mailIdentity } from "./mailbox-state.mjs";
 import { mountMailResult, mountTasks, mountToday } from "../cards/pages.ts";
 import { mountRules, mountValidation } from "../rules/pages.ts";
 const $ = id => document.getElementById(id);
-const views = ["今日", "邮件", "任务", "纠错与规则", "验证", "设置"];
+const tiles = [
+  ["今日","◷","今日到期与待办提醒"], ["邮件","✉","选段分析、摘要与原文定位"],
+  ["任务","☑","搜索、筛选与跟进任务"], ["纠错与规则","⚖","修正分类、预览规则影响"],
+  ["验证","✓","核对样本与分类变化"], ["设置","⚙","虚拟账号与本机数据"],
+];
 function element(tag, text) {
   const el = document.createElement(tag);
   el.textContent = text;
@@ -15,32 +19,99 @@ export function createStubPage(name) {
   return element("p", name + "页面待接入。");
 }
 export function mountApp({ views: pages = {}, mounts = {}, onNavigate } = {}) {
-  const buttons = new Map();
+  const panel = $("pet-panel");
   let mounted;
-  function navigate(view, focus = true) {
-    if (!buttons.has(view)) return;
+  let opener = $("pet");
+  const home = () => navigate("");
+  function navigate(next, focus = true) {
+    if (next && !tiles.some(([name]) => name === next)) return;
     mounted?.dispose();
     mounted = undefined;
-    for (const [name, button] of buttons) {
-      if (name === view) button.setAttribute("aria-current", "page");
-      else button.removeAttribute("aria-current");
-    }
-    $("title").textContent = view;
-    $("mail-page").hidden = view !== "邮件";
-    $("other").hidden = view === "邮件";
+    $("title").textContent = next ? "MailPet · " + next : "MailPet · 面板";
+    $("nav").hidden = $("home-actions").hidden = Boolean(next);
+    $("back").hidden = !next;
+    $("mail-page").hidden = next !== "邮件";
+    $("other").hidden = !next || next === "邮件";
+    panel.classList.toggle("detail", Boolean(next));
     $("other").replaceChildren();
-    if (mounts[view]) mounted = mounts[view]($("other"));
-    else if (view !== "邮件") $("other").append(pages[view]?.() ?? createStubPage(view));
-    onNavigate?.(view);
-    if (focus) $("title").focus();
+    if (mounts[next]) mounted = mounts[next]($("other"));
+    else if (next && next !== "邮件") $("other").append(pages[next]?.() ?? createStubPage(next));
+    panel.querySelector(".bubble-body").scrollTop = 0;
+    onNavigate?.(next);
+    if (focus && !panel.hidden) $("title").focus();
   }
-  for (const view of views) {
-    const button = element("button", view);
-    button.onclick = () => navigate(view);
-    buttons.set(view, button);
+  for (const [name, icon, description] of tiles) {
+    const button = element("button","");
+    button.className = "tile";
+    button.setAttribute("aria-label",name);
+    const glyph = element("span",icon);
+    glyph.className = "tile-icon";
+    glyph.setAttribute("aria-hidden","true");
+    button.append(glyph,element("strong",name),element("small",description));
+    if (["邮件","今日","任务"].includes(name)) {
+      const badge = element("span","");
+      badge.className = "tile-count";
+      badge.id = "count-" + name;
+      badge.hidden = true;
+      button.append(badge);
+    }
+    button.onclick = () => navigate(name);
     $("nav").append(button);
   }
-  navigate("邮件", false);
+  function setOpen(open, trigger = $("pet")) {
+    $("pet-menu").hidden = true;
+    if (open) opener = trigger;
+    panel.hidden = !open;
+    for (const id of ["pet","addin-cmd"]) $(id).setAttribute("aria-expanded",String(open));
+    const action = open ? "关闭 MailPet 桌宠面板" : "打开 MailPet 桌宠面板";
+    $("pet").setAttribute("aria-label", action);
+    $("pet").title = action + "（Alt+P）";
+    if (open) $("title").focus(); else opener.focus();
+  }
+  for (const id of ["pet","addin-cmd"]) $(id).onclick = () => setOpen(panel.hidden,$(id));
+  $("back").onclick = home;
+  $("close").onclick = () => setOpen(false);
+  $("go-today").onclick = () => navigate("今日");
+  $("go-settings").onclick = () => navigate("设置");
+  function toggleQuiet() {
+    const quiet = $("pet").classList.toggle("quiet");
+    $("quiet").setAttribute("aria-pressed",String(quiet));
+    const setting = document.querySelector('[data-pref="quiet"]');
+    if (setting) setting.checked = quiet;
+    $("quiet").textContent = quiet ? "退出免打扰" : "开启免打扰";
+    $("pet-menu").querySelector('[data-action="quiet"]').textContent = $("quiet").textContent;
+    $("panel-state").textContent = quiet ? "● 免打扰" : "● " + $("account").selectedOptions[0]?.textContent;
+  }
+  $("quiet").setAttribute("aria-pressed","false");
+  $("quiet").title = "切换桌宠提醒角标";
+  $("quiet").onclick = toggleQuiet;
+  $("pet").oncontextmenu = event => {
+    event.preventDefault();
+    $("pet-menu").hidden = !$("pet-menu").hidden;
+    if (!$("pet-menu").hidden) $("pet-menu").querySelector("button").focus();
+  };
+  $("pet-menu").onclick = event => {
+    const action = event.target.closest("button")?.dataset.action;
+    if (!action) return;
+    $("pet-menu").hidden = true;
+    if (action === "quiet") { toggleQuiet(); $("pet").focus(); return; }
+    setOpen(true);
+    navigate({home:"", tasks:"任务", settings:"设置"}[action]);
+  };
+  document.addEventListener("pointerdown", event => {
+    if (!event.target.closest("#pet-menu,#pet")) $("pet-menu").hidden = true;
+  });
+  document.addEventListener("keydown", event => {
+    if (event.defaultPrevented) return;
+    if (event.altKey && event.code === "KeyP") {
+      event.preventDefault();
+      setOpen(panel.hidden);
+    } else if (event.key === "Escape" && !$("pet-menu").hidden) {
+      $("pet-menu").hidden = true;
+      $("pet").focus();
+    } else if (event.key === "Escape" && !panel.hidden) setOpen(false);
+  });
+  navigate("", false);
   return { navigate };
 }
 
@@ -94,9 +165,34 @@ async function start() {
       return p;
     }));
   }
+  function setCount(id, value, unit) {
+    const badge = $(id);
+    badge.textContent = String(value);
+    badge.hidden = value === 0;
+    badge.title = value + " " + unit;
+  }
+  let countVersion = 0;
+  async function refreshCounts() {
+    if (!session) return;
+    const token = ++countVersion;
+    try {
+      const tasks = await session.db.getTasks();
+      if (token !== countVersion) return;
+      const open = tasks.filter(t => t.status !== "completed");
+      const now = Date.now();
+      const reminders = open.filter(t => t.reminderAt != null && t.reminderAt <= now).length;
+      setCount("count-今日",reminders,"条到时提醒");
+      setCount("count-任务",open.length,"个未完成任务");
+      setCount("pet-count",reminders,"条到时提醒");
+    } catch {
+      if (token === countVersion) for (const id of ["count-今日","count-任务","pet-count"]) $(id).hidden = true;
+    }
+  }
   function cardsContext() {
     return {
       storage: session.db,
+      onTaskChanged: refreshCounts,
+      onTaskConfirmed: refreshCounts,
       onNavigate(target) { navigate({ mail: "邮件", today: "今日", tasks: "任务" }[target]); },
     };
   }
@@ -128,11 +224,12 @@ async function start() {
   function renderList(matches = matchingMails()) {
     const current = access.getCurrentMail();
     $("list").replaceChildren(...matches.map(mail => {
-      const button = element("button", mail.subject);
+      const button = element("button", "");
       const flags = mailbox.get(mail);
       button.type = "button";
       button.setAttribute("aria-current", String(mail === current));
-      button.append(element("small", [flags.read ? "已读" : "未读", flags.starred ? "星标" : "", mail.sender].filter(Boolean).join(" · ")));
+      button.className = flags.read ? "is-read" : "unread";
+      button.append(element("small",mail.sender), element("strong",mail.subject + (flags.starred ? " ★" : "")), element("span",mail.paragraphs[0]?.text ?? ""));
       button.onclick = () => {
         mailbox.update(mail, { read: true });
         openMail(mail);
@@ -141,6 +238,14 @@ async function start() {
       };
       return button;
     }));
+    $("pick-mail").replaceChildren(...matches.map(mail => new Option(mail.subject, mail.mailId)));
+    if (current) $("pick-mail").value = current.mailId;
+    $("pick-mail").disabled = !matches.length;
+    $("list-count").textContent = matches.length + " 封邮件";
+    for (const button of $("folders").children) button.setAttribute("aria-current",button.dataset.folder === $("folder").value ? "page" : "false");
+    const unread = mails.filter(m => m.accountId === session.id && mailbox.belongs(m,"unread")).length;
+    $("pet").dataset.mailState = unread > 0 ? "unread" : "idle";
+    setCount("count-邮件",unread,"封未读邮件");
     $("list-title").textContent = $("folder").selectedOptions[0].text;
     $("list-empty").hidden = matches.length > 0;
     $("list-empty").textContent = $("mail-search").value.trim() ? "没有匹配的邮件。" : "这个文件夹暂无邮件。";
@@ -191,7 +296,8 @@ async function start() {
     $("saved-classification").textContent = "";
     ++readRevision;
     edits.clear();
-    $("message").hidden = !mail;
+    $("message").hidden = $("analysis-form").hidden = !mail;
+    if (!mail) $("original").replaceChildren();
     $("subject").textContent = mail?.subject ?? "选择一封邮件";
     $("sender").textContent = mail?.sender ?? "";
     $("edits").replaceChildren();
@@ -223,6 +329,24 @@ async function start() {
     }
     refreshPreview();
   }
+  const root = document.documentElement;
+  const skinKey = "mailpet.pet.skin";
+  function applySkin(skin) {
+    root.dataset.skin = skin === "cat" ? "cat" : "classic";
+  }
+  applySkin(localStorage.getItem(skinKey) ?? "cat");
+  function applyPreference(key, value) {
+    root.dataset[key] = String(value);
+    if (key === "pinned") {
+      const pet = $("pet");
+      if (value) $("pet-menu").before(pet);
+      else $("addin-cmd").after(pet);
+    }
+  }
+  applyPreference("pinned", localStorage.getItem("mailpet.pet.pinned") !== "false");
+  const reduced = localStorage.getItem("mailpet.pet.reduced");
+  applyPreference("reduced", reduced === null ? matchMedia("(prefers-reduced-motion: reduce)").matches : reduced === "true");
+
   function settings() {
     const panel = element("section", "");
     const name = $("account").selectedOptions[0].textContent;
@@ -245,6 +369,7 @@ async function start() {
         renderList();
         if (access.getCurrentMail()) updateMailActions(access.getCurrentMail());
         disposeResult();
+        void refreshCounts();
         message.textContent = name + " 的本机数据已清除。";
       } catch (error) {
         message.textContent = "清除失败：" + error.message;
@@ -252,7 +377,29 @@ async function start() {
         clear.disabled = false;
       }
     };
-    panel.append(element("p", "当前虚拟账号：" + name), clear, message);
+    panel.append($("preferences").content.cloneNode(true));
+    const choices = panel.querySelectorAll("[data-skin]");
+    function markSkin() {
+      for (const button of choices) button.setAttribute("aria-pressed", String(button.dataset.skin === root.dataset.skin));
+    }
+    markSkin();
+    for (const button of choices) button.onclick = () => {
+      applySkin(button.dataset.skin);
+      localStorage.setItem(skinKey, root.dataset.skin);
+      markSkin();
+    };
+    for (const toggle of panel.querySelectorAll("[data-pref]")) {
+      const key = toggle.dataset.pref;
+      toggle.checked = key === "quiet" ? $("pet").classList.contains("quiet") : root.dataset[key] === "true";
+      toggle.onchange = () => {
+        if (key === "quiet") $("quiet").click();
+        else {
+          applyPreference(key, toggle.checked);
+          localStorage.setItem("mailpet.pet." + key, String(toggle.checked));
+        }
+      };
+    }
+    panel.querySelector(".pet-settings").append(clear, message);
     return panel;
   }
   const { navigate } = mountApp({
@@ -264,6 +411,7 @@ async function start() {
       "验证": container => mountValidation(container, { service: session.rules }),
     },
     onNavigate(view) {
+      if (!view) void refreshCounts();
       activeView = view;
       if (view === "邮件" && session) {
         renderResult();
@@ -277,11 +425,26 @@ async function start() {
     $("folder").value = "inbox";
     $("mail-search").value = "";
     showFolder();
-    navigate("邮件", false);
+    $("panel-state").textContent = $("pet").classList.contains("quiet") ? "● 免打扰" : "● " + $("account").selectedOptions[0].textContent;
+    $("pet-date").textContent = new Intl.DateTimeFormat("zh-CN",{month:"long",day:"numeric",weekday:"long"}).format(new Date());
+    navigate("", false);
   }
   for (const account of inbox.accounts) $("account").add(new Option(account.name, account.accountId));
   $("account").disabled = false;
   $("account").onchange = changeAccount;
+  for (const [i, option] of [...$("folder").options].entries()) {
+    const button = element("button", "");
+    const icon = element("span",["▣","✉","☆","▤"][i]);
+    icon.setAttribute("aria-hidden","true");
+    button.append(icon, option.text);
+    button.dataset.folder = option.value;
+    button.onclick = () => { $("folder").value = option.value; showFolder(); };
+    $("folders").append(button);
+  }
+  $("pick-mail").onchange = () => {
+    const mail = matchingMails().find(m => m.mailId === $("pick-mail").value);
+    if (mail) { mailbox.update(mail,{read:true}); openMail(mail); renderList(); }
+  };
   $("folder").onchange = showFolder;
   $("mail-search").oninput = showFolder;
   $("read-toggle").onclick = () => {

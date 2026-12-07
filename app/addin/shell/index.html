@@ -10,22 +10,38 @@
 <script type="module" src="/shell.mjs"></script>
 </head>
 <body>
-<header><div class="brand"><span class="envelope" aria-hidden="true"></span>MailPet</div>
-<label>虚拟账号 <select id="account" disabled></select></label></header>
-<div class="workspace">
-<nav aria-label="MailPet 导航"><strong>工作空间</strong><div id="nav"></div></nav>
-<main>
-<h1 id="title" tabindex="-1">邮件</h1>
-<div id="other" hidden></div>
-<div id="mail-page" class="columns">
-<section aria-labelledby="list-title" class="panel">
-<h2 id="list-title">收件箱</h2>
-<div class="mail-controls">
-<label>文件夹 <select id="folder"><option value="inbox">收件箱</option><option value="unread">未读</option><option value="starred">星标</option><option value="archive">归档</option></select></label>
-<label>搜索邮件 <input id="mail-search" type="search" placeholder="主题、发件人或正文"></label>
-</div>
-<div id="list"></div>
-<p id="list-empty" role="status" hidden></p>
+<header class="topbar"><span class="outlook-mark" aria-hidden="true">O</span><strong>Outlook</strong>
+<label class="search"><span aria-hidden="true">⌕</span><input id="mail-search" type="search" aria-label="搜索邮件" placeholder="搜索邮件、发件人或正文"></label>
+<label class="account">虚拟账号 <select id="account" disabled></select></label></header>
+<div class="toolbar" aria-label="邮件操作">
+<strong>邮箱</strong><div id="message" hidden><button id="read-toggle"></button><button id="star-toggle" aria-pressed="false"></button><button id="archive-toggle"></button></div>
+<button id="addin-cmd" aria-controls="pet-panel" aria-expanded="false"><span>✦</span> MailPet</button></div>
+<main class="workspace">
+<aside class="folders" aria-label="文件夹"><h2>文件夹</h2>
+<select id="folder" hidden aria-label="当前文件夹"><option value="inbox">收件箱</option><option value="unread">未读</option><option value="starred">星标</option><option value="archive">归档</option></select>
+<div id="folders"></div></aside>
+<section class="mail-list" aria-labelledby="list-title"><div class="list-heading"><h2 id="list-title">收件箱</h2><small id="list-count"></small></div>
+<div id="list"></div><p id="list-empty" role="status" hidden></p></section>
+<article class="reader"><h1 id="subject" tabindex="-1">正在读取邮箱…</h1>
+<p id="sender"></p><div id="original"></div></article>
+</main>
+
+<button class="pet" id="pet" aria-label="打开 MailPet 桌宠面板" aria-controls="pet-panel" aria-expanded="false" title="打开桌宠面板（Alt+P）"><span aria-hidden="true">✦</span><small>AI</small><b id="pet-count" hidden></b></button>
+<div id="pet-menu" hidden><button data-action="home">打开面板</button><button data-action="tasks">打开任务</button><button data-action="quiet">开启免打扰</button><button data-action="settings">设置</button></div>
+<section id="pet-panel" class="bubble" role="dialog" aria-modal="false" aria-labelledby="title" hidden>
+<header class="bubble-head"><button id="back" aria-label="返回功能菜单" hidden>‹</button><span class="spark" aria-hidden="true">✦</span><div><h2 id="title" tabindex="-1">MailPet · 面板</h2><small id="pet-date"></small></div>
+<span class="local-state" id="panel-state"></span><button class="close" id="close" aria-label="关闭面板">×</button></header>
+<div class="bubble-body"><nav id="nav" aria-label="桌宠功能"></nav>
+<div id="mail-page" hidden>
+<label class="pick-mail">当前邮件<select id="pick-mail"></select></label>
+<div id="analysis-form">
+<fieldset><legend>选择发送的段落</legend><div id="edits"></div></fieldset>
+<section aria-labelledby="preview-title" class="preview">
+<h3 id="preview-title">发送预览</h3><small id="analysis-recipient"></small>
+<div id="preview"></div></section>
+<button id="send" class="primary" disabled>确认并分析</button>
+<p id="status" role="status" aria-live="polite"></p>
+<div id="result"></div><p id="saved-classification" aria-live="polite"></p></div>
 <details id="batch-panel">
 <summary>批量分析</summary>
 <p id="batch-range" class="muted"></p>
@@ -37,23 +53,21 @@
 <ul id="batch-results"></ul>
 <button id="batch-retry" hidden>只重试失败邮件</button>
 </details>
+</div><div id="other" hidden></div></div>
+<footer id="home-actions"><button id="go-today" class="primary">打开今日</button><button id="quiet">开启免打扰</button><button id="go-settings">设置</button></footer>
+<div class="key-hint">Esc 关闭 · Alt+P 开关面板 · 右键桌宠查看更多</div>
+</section><template id="preferences">
+<section class="pet-settings">
+<h3>桌宠样式</h3>
+<div class="skin-picker" role="group" aria-label="桌宠样式">
+<button data-skin="classic"><i class="classic-icon">✦</i>经典蓝星</button>
+<button data-skin="cat"><i class="sticker cat1"></i>信箱小猫</button>
+</div>
+<h3>提醒与桌宠</h3>
+<label class="preference"><span>桌宠置顶<small>在邮箱窗口右下角悬浮，关闭后收回工具栏</small></span><input type="checkbox" role="switch" data-pref="pinned"></label>
+<label class="preference"><span>减少动效<small>关闭桌宠动作和面板弹出动画</small></span><input type="checkbox" role="switch" data-pref="reduced"></label>
+<label class="preference"><span>免打扰<small>隐藏桌宠提醒角标</small></span><input type="checkbox" role="switch" data-pref="quiet"></label>
+<h3>数据与隐私</h3><p>任务、证据和规则按虚拟账号保存在当前浏览器。</p>
 </section>
-<article class="panel reader">
-<h2 id="subject" tabindex="-1">正在读取邮箱…</h2><p id="sender" class="muted"></p>
-<div id="message" hidden>
-<div class="mail-actions">
-<button id="read-toggle" type="button"></button>
-<button id="star-toggle" type="button" aria-pressed="false"></button>
-<button id="archive-toggle" type="button"></button>
-</div>
-<p id="saved-classification" aria-live="polite"></p>
-<div id="original"></div>
-<fieldset><legend>选择发送的段落</legend><div id="edits"></div></fieldset>
-<section aria-labelledby="preview-title" class="preview">
-<h3 id="preview-title">发送预览</h3><small id="analysis-recipient"></small>
-<div id="preview"></div></section>
-<button id="send" class="primary" disabled>确认并分析</button>
-<p id="status" role="status" aria-live="polite"></p>
-<div id="result"></div>
-</div>
-</article></div></main></div></body></html>
+</template>
+</body></html>

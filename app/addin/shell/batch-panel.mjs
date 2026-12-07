@@ -1,7 +1,7 @@
 import { prepareSelection } from "./access.mjs";
 import { createBatch, scanInbox } from "./batch.mjs";
 
-export function mountBatchPanel(mails, endpoint, saveResult) {
+export function mountBatchPanel(mails, endpoint, saveResult, recipient) {
   const get = id => document.getElementById(id);
   const choices = get("batch-mails");
   const start = get("batch-start");
@@ -11,7 +11,7 @@ export function mountBatchPanel(mails, endpoint, saveResult) {
   // The fixture inbox is a dated snapshot. Its scan window stays reproducible.
   const asOf = Math.max(...mails.map(mail => Date.parse(mail.sentAt)).filter(Number.isFinite));
   const date = new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai" }).format(asOf);
-  get("batch-range").textContent = "样本日期 " + date + " · 近 7 天，最多 50 封。每批可选 5 封，由本地模拟服务分析。";
+  get("batch-range").textContent = "样本日期 " + date + " · 近 7 天，最多 50 封。每批可选 5 封。接收方 · " + recipient;
   let account, batch;
   let options = [];
   let failures = [];

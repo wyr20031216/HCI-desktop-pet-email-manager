@@ -40,7 +40,7 @@ export function createBatch(accountId, endpoint, onChange, send = fetch, saveRes
           if (saveResult) {
             item.status = "saving";
             notify();
-            await saveResult(item.selection.mail, result, () => currentRun === runId);
+            await saveResult(item.selection.mail, result, () => currentRun === runId, item.selection);
           }
           item.result = result;
           item.status = "success";

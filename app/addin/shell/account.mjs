@@ -2,6 +2,10 @@ import { createStorage } from "../storage/index.ts";
 import { createRuleService } from "../rules/service.ts";
 import { classificationLabels } from "../rules/engine.ts";
 
+export function virtualMailKey(mailId) {
+  return "virtual:" + mailId;
+}
+
 // Serialize analysis writes and account clearing. Each operation keeps its original account.
 export function createAccountManager() {
   const storage = createStorage();
@@ -23,7 +27,7 @@ export function createAccountManager() {
     if (mail.accountId !== session.id) throw new Error("账号已切换，请重新分析。");
     return enqueue(async () => {
       if (session !== current || !isCurrent()) return;
-      const mailKey = "virtual:" + mail.mailId;
+      const mailKey = virtualMailKey(mail.mailId);
       const snapshot = await session.db.getMailSnapshot();
       if (session !== current || !isCurrent()) return;
       const previous = snapshot.mails.find(item => item.mailKey === mailKey);
@@ -50,7 +54,7 @@ export function createAccountManager() {
     async savedLabel(session, mailId) {
       await tail;
       const state = await session.db.getMailSnapshot();
-      const ref = state.mails.find(item => item.mailKey === "virtual:" + mailId);
+      const ref = state.mails.find(item => item.mailKey === virtualMailKey(mailId));
       if (!ref) return "";
       const source = { manual: "人工纠错", rule: "分类规则", analysis: "分析服务" };
       return `已保存分类 · ${classificationLabels[ref.classification]}（${source[ref.source]}）`;

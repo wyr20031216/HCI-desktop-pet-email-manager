@@ -1,12 +1,12 @@
 import type {
   AnalysisResponse,
   Candidate,
-  EvidenceParagraph,
   MailView,
   PageHandle,
 } from "./contracts.ts";
 import { MemoryTaskStorage } from "./memory-storage.ts";
 import { mountMailResult, mountTasks, mountToday } from "./pages.ts";
+import { createAccess, prepareSelection, readMail } from "../access/access.mjs";
 
 const endpointResponse = await fetch("/runtime.json");
 if (!endpointResponse.ok) throw new Error("无法读取 mock 服务地址。");
@@ -114,31 +114,6 @@ async function showPage(view: "mail" | "today" | "tasks"): Promise<void> {
   await updateTaskCount();
 }
 
-async function digest(text: string): Promise<string> {
-  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(bytes), (value) => value.toString(16).padStart(2, "0")).join("");
-}
-
-function readMail(source: string, metadata: Omit<MailView, "paragraphs">): MailView {
-  const body = source.replace(/\r\n?/g, "\n");
-  const paragraphs: Array<EvidenceParagraph & { selected: boolean }> = [];
-  let quotedTail = false;
-  for (const match of body.matchAll(/[^\n]+/g)) {
-    const text = match[0];
-    if (!text.trim()) continue;
-    if (/^\s*(?:--\s*$|旧通知[：:]|[-—]+\s*(?:原始邮件|Original Message))/i.test(text)) {
-      quotedTail = true;
-    }
-    paragraphs.push({
-      id: `P${paragraphs.length + 1}`,
-      text,
-      sentText: text,
-      selected: !quotedTail && !/^\s*>/.test(text),
-    });
-  }
-  return { ...metadata, paragraphs };
-}
-
 async function analyze(
   sample: "fixture-0" | "demo-multiple",
   subject: string,
@@ -150,7 +125,7 @@ async function analyze(
   if (!response.ok) throw new Error("无法读取 fixture。");
   const source = await response.text();
   const mailKey = `virtual:dev-${sample}`;
-  const mail = readMail(source, {
+  const mail = readMail({
     mailKey,
     subject,
     sender: "course-team@example.test",
@@ -158,49 +133,15 @@ async function analyze(
     timeZone: "Asia/Shanghai",
     locale: "zh-CN",
     projectTags: [],
-    analysisClassification: "action_required",
+  }, source);
+  const access = createAccess(endpoint, (input, init) => {
+    const headers = new Headers(init?.headers);
+    if (fault) headers.set("X-Fault", fault);
+    return fetch(input, { ...init, headers });
   });
-  const selected = mail.paragraphs
-    .filter((paragraph): paragraph is EvidenceParagraph & { selected: boolean } =>
-      "selected" in paragraph && paragraph.selected === true,
-    )
-    .map((paragraph) => ({ id: paragraph.id, text: paragraph.sentText ?? paragraph.text }));
-  if (!selected.length) throw new Error("样本没有可发送段落。");
-  const [bodyVersion, selectionHash] = await Promise.all([
-    digest(source.replace(/\r\n?/g, "\n")),
-    digest(JSON.stringify(selected.map((paragraph) => [paragraph.id, paragraph.text]))),
-  ]);
-  const requestId = crypto.randomUUID();
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    Authorization: "Bearer dev-token",
-  };
-  if (fault) headers["X-Fault"] = fault;
-  const analyzed = await fetch(endpoint, {
-    method: "POST",
-    headers,
-    body: JSON.stringify({
-      requestId,
-      bodyVersion,
-      selectionHash,
-      paragraphs: selected,
-      locale: "zh-CN",
-      timeZone: "Asia/Shanghai",
-      sentAt,
-    }),
-  });
-  if (!analyzed.ok) {
-    const body = (await analyzed.json()) as { message?: string; code?: string };
-    throw new Error(`分析失败（${analyzed.status}）：${body.message ?? body.code ?? "未知错误"}`);
-  }
-  const result = (await analyzed.json()) as AnalysisResponse;
-  if (
-    result.requestId !== requestId ||
-    result.bodyVersion !== bodyVersion ||
-    result.selectionHash !== selectionHash
-  ) {
-    throw new Error("mock 返回的关联字段与请求不一致。");
-  }
+  access.setMail(mail);
+  const result = await access.analyzeSelection(prepareSelection(mail, new Map()));
+  if (!result) return;
   await storage.saveAnalysis(
     {
       mailKey,
@@ -212,11 +153,11 @@ async function analyze(
     result.actions.map((action) => ({
       ...action,
       mailKey,
-      candidateId: JSON.stringify([mailKey, bodyVersion, selectionHash, action.actionId]),
+      candidateId: JSON.stringify([mailKey, result.bodyVersion, result.selectionHash, action.actionId]),
     })),
   );
   lastResult = result;
-  lastMail = mail;
+  lastMail = { ...mail, analysisClassification: result.classification.value };
   await showPage("mail");
   setStatus(`已加载 ${sample}，分类：${result.classification.value}。`);
 }

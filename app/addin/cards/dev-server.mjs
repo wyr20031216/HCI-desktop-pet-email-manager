@@ -32,6 +32,11 @@ const web = http.createServer(async (req, res) => {
         .writeHead(200, { "Content-Type": "application/json; charset=utf-8" })
         .end(JSON.stringify({ endpoint }));
     }
+    if (path === "/access/access.mjs") {
+      const body = await readFile(new URL("../access/access.mjs", import.meta.url));
+      return res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store" })
+        .end(body);
+    }
     if (path === "/" || path === "/dev.html") {
       const body = await readFile(new URL("./dev.html", import.meta.url));
       return res

@@ -36,7 +36,7 @@ test("五封开发邮件可以通过现有 Mock 接口", { skip: !mockUrl }, asy
       .digest("hex");
     const response = await fetch(address, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer dev-token" },
       body: JSON.stringify({
         requestId, bodyVersion, selectionHash, paragraphs,
         locale: mail.locale, timeZone: mail.timeZone, sentAt: mail.sentAt,

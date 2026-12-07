@@ -1,7 +1,7 @@
 :root{font-family:Inter,"Microsoft YaHei",sans-serif;color:#21372f;background:#f5f6f1;font-size:16px}
 *{box-sizing:border-box}
 body{margin:0}
-header{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem clamp(1rem,4vw,4rem);background:#203f35;color:white}
+body>header{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem clamp(1rem,4vw,4rem);background:#203f35;color:white}
 .brand{font-size:1.5rem;font-weight:750;display:flex;align-items:center;gap:.65rem;letter-spacing:-.04em}
 .envelope{display:inline-block;border:2px solid #f0ce86;border-radius:.25rem;width:1.4rem;height:1rem;position:relative;overflow:hidden}
 .envelope:before{content:"";position:absolute;width:.85rem;height:.85rem;border:solid #f0ce86;border-width:0 2px 2px 0;transform:rotate(45deg);top:-.56rem;left:.1rem}
@@ -17,7 +17,8 @@ h1,h2,h3,p{margin:0 0 .8rem}h1{font-size:2rem;letter-spacing:-.04em}h2{font-size
 .columns{display:grid;grid-template-columns:minmax(10rem,1fr) minmax(0,2.25fr);gap:1rem;align-items:start}
 .panel,#other{background:#fff;border:1px solid #d8ded6;border-radius:.8rem;padding:clamp(1rem,2vw,1.65rem)}
 #sender,small{font-size:.85rem}
-#original,#preview,#result{overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.65}
+#original,#preview{overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.65}
+#result{margin-top:1rem;overflow-wrap:anywhere}
 #original{border-top:1px solid #dde2da;padding:1em 0}
 fieldset{border:0;padding:0;margin:0;min-width:0}legend{font-weight:bold;margin-bottom:.65rem}
 .edit{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.6rem;align-items:start;margin-bottom:.5rem}
@@ -29,7 +30,17 @@ textarea{color:inherit;width:100%;min-height:2.8rem;border-radius:.45rem;border:
 #status{margin-top:.85rem}#result:empty,#status:empty{display:none}
 [hidden]{display:none!important}
 @media(max-width:57rem){.workspace{display:block;padding-top:1rem}nav{margin-bottom:1rem}#nav{display:flex;flex-wrap:wrap}.columns{grid-template-columns:minmax(9rem,1fr) minmax(0,2fr)}}
-@media(max-width:38rem){.columns{grid-template-columns:1fr}#list{grid-template-columns:repeat(auto-fit,minmax(7rem,1fr))}.workspace{padding:.85rem}header{padding:.85rem;flex-wrap:wrap}}
+@media(max-width:38rem){.columns{grid-template-columns:1fr}#list{grid-template-columns:repeat(auto-fit,minmax(7rem,1fr))}.workspace{padding:.85rem}body>header{padding:.85rem;flex-wrap:wrap}}
+.mail-controls{display:grid;gap:.55rem;color:#455c51;font-size:.875rem}
+.mail-controls label{display:grid;gap:.3rem}
+.mail-controls input{min-width:0;width:100%;font:inherit;color:inherit;background:white;border:1px solid #b8c7bb;border-radius:.5rem;padding:.6rem .75rem}
+.mail-actions{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.8rem}
+.mail-actions button{padding:.38rem .6rem;font-size:.875rem}
+#star-toggle[aria-pressed=true]{border-color:#b88534;background:#fff1d8}
+#list button small{display:block;margin-top:.2rem}
+#list-empty{margin-top:.8rem}
+#saved-classification:empty{display:none}
+#original mark{background:#ffe493;color:inherit;padding:.1em 0}
 #batch-panel{margin-top:1rem;border-top:1px solid #d8ded6;padding-top:1rem}
 #batch-panel summary{cursor:pointer;font-weight:650}
 #batch-panel p,#batch-panel fieldset,#batch-panel button{margin:.65rem 0}

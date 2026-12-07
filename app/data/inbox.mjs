@@ -1,3 +1,6 @@
+import { createAccess, prepareSelection, readMail } from "./access.mjs";
+import { createMailboxState, mailIdentity as key } from "./mailbox-state.mjs";
+
 const $ = (id) => document.getElementById(id);
 const folders = { inbox: "收件箱", unread: "未读", starred: "星标", archive: "归档" };
 const classifications = { action_required: "需行动", info_only: "仅供知悉", needs_review: "待核对" };
@@ -6,9 +9,9 @@ const senders = {
   exams: { name: "考试办公室", initials: "考", color: "avatar-2" },
   team: { name: "项目组", initials: "项", color: "avatar-1" },
 };
-const localKey = "mailpet-virtual-inbox-v1";
 const dateFormats = new Map();
-const mockUrl = "http://127.0.0.1:8787/api/v1/mail-analysis";
+const access = createAccess("http://127.0.0.1:8787/api/v1/mail-analysis");
+const { get: flags, update: updatePreferences, belongs } = createMailboxState();
 const navigatorButtons = [...document.querySelectorAll("[data-folder]")];
 
 let inbox;
@@ -19,34 +22,12 @@ let query = "";
 let mobileReading = false;
 let analysisRequest;
 let analysisResults = new Map();
-let preferences = loadPreferences();
 
 function node(tag, className, text) {
   const element = document.createElement(tag);
   if (className) element.className = className;
   if (text !== undefined) element.textContent = text;
   return element;
-}
-
-function loadPreferences() {
-  try {
-    return new Map(JSON.parse(localStorage.getItem(localKey) ?? "[]"));
-  } catch {
-    return new Map();
-  }
-}
-
-function updatePreferences(mail, changes) {
-  preferences.set(key(mail), { ...flags(mail), ...changes });
-  try { localStorage.setItem(localKey, JSON.stringify([...preferences])); } catch { /* The session state remains usable. */ }
-}
-
-function key(mail) {
-  return JSON.stringify([mail.accountId, mail.mailId]);
-}
-
-function flags(mail) {
-  return preferences.get(key(mail)) ?? { read: false, starred: false, archived: false };
 }
 
 function senderInfo(mail) {
@@ -71,23 +52,13 @@ async function loadInbox() {
   const mails = await Promise.all(data.mails.map(async (mail) => {
     const response = await fetch(`./fixtures/${encodeURIComponent(mail.fixtureId)}/${encodeURIComponent("原文.txt")}`);
     if (!response.ok) throw new Error(`无法加载《${mail.subject}》`);
-    const body = (await response.text()).replace(/\r\n/g, "\n").trim();
-    const paragraphs = body.split("\n").filter((text) => text.trim())
-      .map((text, index) => ({ id: `P${index + 1}`, text }));
-    return { ...mail, body, paragraphs };
+    return readMail(mail, await response.text());
   }));
   return { accounts: data.accounts, mails: mails.reverse().sort((a, b) => Date.parse(b.sentAt) - Date.parse(a.sentAt)) };
 }
 
 function accountMails() {
   return inbox.mails.filter((mail) => mail.accountId === selectedAccount.accountId);
-}
-
-function belongs(mail, folderName) {
-  const state = flags(mail);
-  if (folderName === "archive") return state.archived;
-  if (state.archived) return false;
-  return folderName === "inbox" || (folderName === "starred" ? state.starred : !state.read);
 }
 
 function visibleMails() {
@@ -103,7 +74,7 @@ function selectedMail() {
 function selectMail(mail, open = false) {
   const nextId = mail?.mailId;
   if (selectedId !== nextId) {
-    analysisRequest?.controller.abort();
+    access.setMail(mail);
     analysisRequest = undefined;
   }
   selectedId = nextId;
@@ -259,52 +230,26 @@ function renderAnalysis(mail, announcement = "") {
   }
 }
 
-async function hash(text) {
-  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
 async function analyzeMail() {
   const mail = selectedMail();
   if (!mail || analysisRequest) return;
   const id = key(mail);
-  const controller = new AbortController();
-  analysisRequest = { key: id, controller };
+  const request = { key: id };
+  analysisRequest = request;
   analysisResults.delete(id);
   renderAnalysis(mail);
   try {
-    const [bodyVersion, selectionHash] = await Promise.all([
-      hash(mail.body),
-      hash(JSON.stringify(mail.paragraphs.map(({ id, text }) => [id, text]))),
-    ]);
-    const requestId = crypto.randomUUID();
-    const response = await fetch(mockUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: controller.signal,
-      body: JSON.stringify({
-        requestId, bodyVersion, selectionHash, paragraphs: mail.paragraphs,
-        locale: mail.locale, timeZone: mail.timeZone, sentAt: mail.sentAt,
-      }),
-    });
-    if (!response.ok) {
-      const { code } = await response.json();
-      throw new Error(`分析请求失败（${code ?? response.status}）。请稍后重试。`);
-    }
-    const result = await response.json();
-    if (result.requestId !== requestId || result.bodyVersion !== bodyVersion || result.selectionHash !== selectionHash) {
-      throw new Error("返回结果与当前邮件不匹配。请重新分析。");
-    }
-    if (!controller.signal.aborted) analysisResults.set(id, { result });
+    const result = await access.analyzeSelection(prepareSelection(mail, new Map()));
+    if (result && analysisRequest === request) analysisResults.set(id, { result });
   } catch (error) {
-    if (!controller.signal.aborted) {
+    if (analysisRequest === request) {
       const message = error instanceof TypeError
         ? "无法连接 Mock 分析服务。请先在 app/service 运行 node mock.mjs，然后重试。"
         : error instanceof SyntaxError ? "分析服务返回的内容无法读取。请重试。" : error.message;
       analysisResults.set(id, { error: message });
     }
   } finally {
-    if (analysisRequest?.controller === controller) {
+    if (analysisRequest === request) {
       analysisRequest = undefined;
       renderAnalysis(mail, analysisResults.get(id)?.result ? "分析完成。" : "");
     }

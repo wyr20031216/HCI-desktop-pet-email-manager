@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import gold from "../../data/fixtures/demo-group/gold.json" with { type: "json" };
 import { createAccountManager } from "./account.mjs";
+import { confirmTask, createTaskDraft } from "../cards/task-service.ts";
+import { refreshReminders } from "../cards/reminders.ts";
 
 test("重复分析去重，人工分类持久化，切换与清除限于指定账号", async () => {
   const manager = createAccountManager();
@@ -24,4 +26,24 @@ test("重复分析去重，人工分类持久化，切换与清除限于指定�
   await manager.clear(alice.id);
   assert.equal((await alice.db.getMailSnapshot()).mails.length, 0);
   assert.match(await manager.savedLabel(bob, "group"), /已保存分类/);
+});
+
+test("卡片待办和提醒使用同一账号的持久化存储", async () => {
+  const manager = createAccountManager();
+  const alice = manager.bind("integration-alice");
+  const mail = { accountId: alice.id, mailId: "remind", sender: "team@example.test", subject: "分组提交" };
+  await manager.save(mail, gold, () => true);
+  const { candidates: [candidate] } = await alice.db.getMailSnapshot();
+  const now = Date.parse("2026-12-07T09:00:00+08:00");
+  const draft = { ...createTaskDraft(candidate), title: "提交分组名单", ownership: "self", reminderAt: now + 60000 };
+  const first = await confirmTask(draft, alice.db, now);
+  assert.equal((await confirmTask(draft, alice.db, now)).taskId, first.taskId);
+
+  const reopened = createAccountManager().bind(alice.id);
+  const later = now + 60000;
+  assert.deepEqual(await reopened.db.getTasks(), [first]);
+  assert.equal((await refreshReminders(later, reopened.db)).reminders.length, 1);
+  assert.equal((await refreshReminders(later, reopened.db)).reminders.length, 0);
+  assert.equal((await reopened.db.getReminders()).length, 1);
+  assert.deepEqual(await manager.bind("integration-bob").db.getTasks(), []);
 });

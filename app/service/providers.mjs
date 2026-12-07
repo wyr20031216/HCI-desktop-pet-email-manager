@@ -43,11 +43,15 @@ export function loadFixtures() {
     const base = path.join(FIXTURES_DIR, d.name);
     const gold = path.join(base, 'gold.json');
     const text = path.join(base, '原文.txt');
+    const selection = path.join(base, '选段.txt');
     if (fs.existsSync(gold) && fs.existsSync(text)) {
       fixtures.push({
         name: d.name,
         gold: JSON.parse(fs.readFileSync(gold, 'utf8')),
         text: fs.readFileSync(text, 'utf8').replace(/\r\n/g, '\n').trim(),
+        selection: fs.existsSync(selection)
+          ? fs.readFileSync(selection, 'utf8').replace(/\r\n/g, '\n').trim()
+          : undefined,
       });
     }
   }
@@ -65,7 +69,8 @@ export class MockProvider {
 
   async invoke(request) {
     const text = request.paragraphs.map((p) => p.text).join('\n').trim();
-    const fixture = this.fixtures.find((f) => f.text === text);
+    const fixture = this.fixtures.find((f) => f.text === text) ??
+      this.fixtures.find((f) => f.selection === text);
     if (!fixture) throw new NoFixtureError();
     return toRawModelJson(fixture);
   }

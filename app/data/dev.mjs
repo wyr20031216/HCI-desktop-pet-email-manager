@@ -6,6 +6,8 @@ const files = new Map([
   ["/inbox.html", ["inbox.html", "text/html"]],
   ["/inbox.css", ["inbox.css", "text/css"]],
   ["/inbox.mjs", ["inbox.mjs", "text/javascript"]],
+  ["/mailbox-state.mjs", ["mailbox-state.mjs", "text/javascript"]],
+  ["/access.mjs", ["../addin/access/access.mjs", "text/javascript"]],
   ["/demo-inbox.json", ["demo-inbox.json", "application/json"]],
 ]);
 

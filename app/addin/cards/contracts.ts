@@ -115,6 +115,7 @@ export interface CommonCardsContext {
 }
 
 export interface MailResultContext extends CommonCardsContext {
+  compactEvidence?: boolean;
   result: AnalysisResponse;
   mail: MailView;
   currentUserName?: string;

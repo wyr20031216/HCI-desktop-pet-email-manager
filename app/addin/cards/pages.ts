@@ -554,32 +554,47 @@ function renderMailResult(root: HTMLElement, context: MailResultContext): void {
       text: result.classification.reason.value ?? "未提供分类原因。",
     }),
   );
-  const reasonButton = button("查看分类依据", "cards-link-button");
-  reasonButton.onclick = () =>
-    showEvidence(
-      classification,
-      result.classification.reason,
-      "分类",
-      mail,
-      context,
-      reasonButton,
-    );
-  classification.append(reasonButton);
+  const reasons = [result.classification.reason];
+  if (context.compactEvidence && result.classification.value === "action_required") {
+    for (const { action } of result.actions) {
+      const evidence = action.evidence;
+      if (action.check === "located" && evidence && !reasons.some(({ evidence: previous, check }) =>
+        check === "located" && previous?.paragraphId === evidence.paragraphId &&
+        previous.start != null && evidence.start != null && previous.end != null && evidence.end != null &&
+        previous.start <= evidence.start && previous.end >= evidence.end)) {
+        reasons.push(action);
+      }
+    }
+  }
+  const reasonLinks = element("div", { className: "cards-inline-actions" });
+  for (const [index, field] of reasons.entries()) {
+    const label = context.compactEvidence ? `分类依据 ${index + 1}` : "查看分类依据";
+    const trigger = button(label, "cards-link-button");
+    trigger.setAttribute("aria-expanded", "false");
+    trigger.onclick = () => {
+      for (const other of reasonLinks.querySelectorAll("button")) other.setAttribute("aria-expanded", "false");
+      showEvidence(classification, field, "分类", mail, context, trigger);
+    };
+    reasonLinks.append(trigger);
+  }
+  classification.append(reasonLinks);
   root.append(classification);
 
-  const summary = element("section", { className: "cards-summary" });
-  summary.append(element("h3", { text: "AI 摘要" }));
-  for (const item of result.summary) {
-    const row = element("div", { className: "cards-summary-item" });
-    row.append(element("p", { text: item.text.value ?? "摘要内容缺失" }));
-    const evidence = button("查看摘要证据", "cards-link-button");
-    evidence.onclick = () =>
-      showEvidence(row, item.text, "摘要", mail, context, evidence);
-    row.append(evidence);
-    summary.append(row);
+  if (!context.compactEvidence) {
+    const summary = element("section", { className: "cards-summary" });
+    summary.append(element("h3", { text: "AI 摘要" }));
+    for (const item of result.summary) {
+      const row = element("div", { className: "cards-summary-item" });
+      row.append(element("p", { text: item.text.value ?? "摘要内容缺失" }));
+      const evidence = button("查看摘要证据", "cards-link-button");
+      evidence.onclick = () =>
+        showEvidence(row, item.text, "摘要", mail, context, evidence);
+      row.append(evidence);
+      summary.append(row);
+    }
+    if (!result.summary.length) summary.append(element("p", { text: "本次分析没有摘要。" }));
+    root.append(summary);
   }
-  if (!result.summary.length) summary.append(element("p", { text: "本次分析没有摘要。" }));
-  root.append(summary);
 
   const actions = element("section", { className: "cards-actions" });
   const actionsHeader = element("div", { className: "cards-actions-heading" });

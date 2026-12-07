@@ -9,10 +9,10 @@
       "text": {
         "value": "邮件分配了两件待办",
         "evidence": {
-          "paragraphId": "P1",
+          "paragraphId": "P2",
           "quote": "📌 请 Alice 周三前上传演示稿。",
-          "start": 0,
-          "end": 20
+          "start": 27,
+          "end": 47
         },
         "check": "located"
       }
@@ -23,10 +23,10 @@
     "reason": {
       "value": "邮件分配了两件待办",
       "evidence": {
-        "paragraphId": "P1",
+        "paragraphId": "P2",
         "quote": "📌 请 Alice 周三前上传演示稿。",
-        "start": 0,
-        "end": 20
+        "start": 27,
+        "end": 47
       },
       "check": "located"
     }
@@ -37,30 +37,30 @@
       "action": {
         "value": "上传演示稿",
         "evidence": {
-          "paragraphId": "P1",
-          "quote": "上传演示稿",
-          "start": 14,
-          "end": 19
+          "paragraphId": "P2",
+          "quote": "📌 请 Alice 周三前上传演示稿。",
+          "start": 27,
+          "end": 47
         },
         "check": "located"
       },
       "owner": {
         "value": "Alice",
         "evidence": {
-          "paragraphId": "P1",
+          "paragraphId": "P2",
           "quote": "Alice",
-          "start": 5,
-          "end": 10
+          "start": 32,
+          "end": 37
         },
         "check": "located"
       },
       "dueRaw": {
         "value": "周三前",
         "evidence": {
-          "paragraphId": "P1",
+          "paragraphId": "P2",
           "quote": "周三前",
-          "start": 11,
-          "end": 14
+          "start": 38,
+          "end": 41
         },
         "check": "located"
       }
@@ -70,30 +70,30 @@
       "action": {
         "value": "预约彩排教室",
         "evidence": {
-          "paragraphId": "P2",
-          "quote": "预约彩排教室",
-          "start": 9,
-          "end": 15
+          "paragraphId": "P3",
+          "quote": "请 Bob 周四前预约彩排教室。",
+          "start": 35,
+          "end": 51
         },
         "check": "located"
       },
       "owner": {
         "value": "Bob",
         "evidence": {
-          "paragraphId": "P2",
+          "paragraphId": "P3",
           "quote": "Bob",
-          "start": 2,
-          "end": 5
+          "start": 37,
+          "end": 40
         },
         "check": "located"
       },
       "dueRaw": {
         "value": "周四前",
         "evidence": {
-          "paragraphId": "P2",
+          "paragraphId": "P3",
           "quote": "周四前",
-          "start": 6,
-          "end": 9
+          "start": 41,
+          "end": 44
         },
         "check": "located"
       }

@@ -3,7 +3,7 @@ import { PreviewExpiredError } from './service.ts';
 import type { RuleService } from './service.ts';
 import type { Classification, Decision, PageHandle, Preview, PreviewRow, Reference, RuleSnapshot } from './types.ts';
 
-export interface RulesPageContext { service: RuleService; onChange?: () => void }
+export interface RulesPageContext { service: RuleService; initialMailKey?: string; onChange?: () => void }
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string): HTMLElementTagNameMap[K] {
   const element = document.createElement(tag);
   if (text != null) element.textContent = text;
@@ -107,7 +107,7 @@ export function mountRules(container: HTMLElement, context: RulesPageContext): P
   const promotion = node('section'); promotion.append(node('h3', '预览规则推广'));
   const scope = node('select'); scope.setAttribute('aria-label', '规则范围');
   scope.append(option('sender', '同一发件人'), option('project', '同一项目'));
-  const sender = node('input'); sender.type = 'email'; sender.value = 'office@example.test'; sender.setAttribute('aria-label', '发件人邮箱');
+  const sender = node('input'); sender.type = 'email'; sender.placeholder = 'name@example.com'; sender.setAttribute('aria-label', '发件人邮箱');
   const tags = node('select'); tags.setAttribute('aria-label', '项目标签');
   const senderField = field('发件人邮箱', sender), tagField = field('项目标签', tags); tagField.hidden = true;
   const target = classificationSelect('规则目标分类'); target.value = 'info_only';
@@ -116,17 +116,21 @@ export function mountRules(container: HTMLElement, context: RulesPageContext): P
   function clearPreview() {
     preview = undefined; service.invalidatePreviews(); previewRegion.replaceChildren(); syncConfirm();
   }
-  function updateScope() { senderField.hidden = scope.value !== 'sender'; tagField.hidden = scope.value !== 'project'; }
+  function updateScope() { useSender.hidden = senderField.hidden = scope.value !== 'sender'; tagField.hidden = scope.value !== 'project'; }
   for (const control of [scope, sender, tags, target]) {
     control.addEventListener('input', () => { updateScope(); clearPreview(); });
     control.addEventListener('change', () => { updateScope(); clearPreview(); });
   }
+  const useSender = button('使用所选邮件的发件人', () => {
+    const chosen = state?.mails.find(mail => mail.mailKey === mailSelect.value);
+    if (chosen) { sender.value = chosen.sender; clearPreview(); }
+  });
   const generate = button('预览影响', () => void run(async () => {
     preview = await service.previewRule({ scope: scope.value as 'sender' | 'project',
       match: scope.value === 'sender' ? sender.value : tags.value, classification: target.value as Classification }, [...samples]);
     renderPreview();
   }, '预览已生成，请核对影响后确认。'));
-  promotion.append(field('推广范围', scope), senderField, tagField, field('目标分类', target), sampleField, generate); root.append(promotion);
+  promotion.append(field('推广范围', scope), senderField, useSender, tagField, field('目标分类', target), sampleField, generate); root.append(promotion);
 
   const tagSection = node('section'); tagSection.append(node('h3', '项目标签'));
   const tagName = node('input'); tagName.setAttribute('aria-label', '新标签名称');
@@ -176,10 +180,11 @@ export function mountRules(container: HTMLElement, context: RulesPageContext): P
     const [next, projectTags] = await Promise.all([service.snapshot(), service.getTags()]);
     if (!frame.alive() || token !== refreshGeneration) return;
     state = next;
-    const currentMail = mailSelect.value, currentTag = tags.value;
+    const currentMail = mailSelect.value || context.initialMailKey, currentTag = tags.value;
     mailSelect.replaceChildren(...next.mails.map(mail => option(mail.mailKey, `${mail.subject} · ${decisionText(storedDecision(mail), next)}`)));
     if (next.mails.some(mail => mail.mailKey === currentMail)) mailSelect.value = currentMail;
-    correct.disabled = next.mails.length === 0;
+    correct.disabled = useSender.disabled = next.mails.length === 0;
+    if (!initialized) sender.value = next.mails.find(mail => mail.mailKey === mailSelect.value)?.sender ?? '';
     tags.replaceChildren(option('', '请选择项目标签'), ...projectTags.map(tag => option(tag.tagId, tag.name)));
     if (projectTags.some(tag => tag.tagId === currentTag)) tags.value = currentTag;
     if (!initialized) { samples = new Set(next.mails.map(mail => mail.mailKey)); initialized = true; }

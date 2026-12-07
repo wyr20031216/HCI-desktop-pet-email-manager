@@ -1,7 +1,7 @@
 import { prepareSelection } from "./access.mjs";
 import { createBatch, scanInbox } from "./batch.mjs";
 
-export function mountBatchPanel(mails, endpoint, saveResult, recipient) {
+export function mountBatchPanel(mails, endpoint, saveResult, recipient, onCorrect) {
   const get = id => document.getElementById(id);
   const choices = get("batch-mails");
   const start = get("batch-start");
@@ -39,6 +39,13 @@ export function mountBatchPanel(mails, endpoint, saveResult, recipient) {
       li.textContent = item.selection.mail.subject + " · " + labels[item.status];
       const detail = item.error || item.result?.summary.map(s => s.text.value).filter(Boolean).join(" ");
       if (detail) li.append(" " + detail);
+      if (item.status === "success" && onCorrect) {
+        const correct = document.createElement("button");
+        correct.type = "button";
+        correct.textContent = "纠正此邮件分类";
+        correct.onclick = () => onCorrect(item.selection.mail);
+        li.append(" ", correct);
+      }
       return li;
     }));
     updateControls();

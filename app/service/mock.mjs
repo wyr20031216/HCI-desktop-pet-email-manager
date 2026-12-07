@@ -55,6 +55,77 @@ function sendError(res, status, requestId, code, retryable, extra = {}, headers 
 
 const provider = createProvider(process.env);
 
+// ---------- /demo 可视化页面（人1 自用演示工具，非产品前端） ----------
+const CHECK_LABEL = { located: ['✅ 已核实', 'ok'], unverified: ['⚠️ 未核实', 'warn'], missing: ['➖ 原文未提及', 'miss'] };
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function renderDemoPage(fixture, fault, paragraphs, verified, provider) {
+  // 收集所有 located 证据区间，按段落分组、去重合并，用于原文高亮
+  const spans = new Map(); // paragraphId -> Set of [start,end)
+  const collect = (f) => {
+    const ev = f && f.evidence;
+    if (f && f.check === 'located' && ev && ev.paragraphId && Number.isInteger(ev.start)) {
+      if (!spans.has(ev.paragraphId)) spans.set(ev.paragraphId, []);
+      spans.get(ev.paragraphId).push([ev.start, ev.end]);
+    }
+  };
+  for (const s of verified.summary ?? []) collect(s.text ?? s);
+  collect(verified.classification?.reason);
+  for (const a of verified.actions ?? []) for (const k of ['action', 'owner', 'dueRaw']) collect(a[k]);
+
+  const mailHtml = paragraphs.map((p) => {
+    let html = esc(p.text), list = (spans.get(p.id) || []).sort((a, b) => a[0] - b[0]);
+    const merged = [];
+    for (const s of list) {
+      const last = merged[merged.length - 1];
+      if (last && s[0] <= last[1]) last[1] = Math.max(last[1], s[1]); else merged.push([...s]);
+    }
+    for (let i = merged.length - 1; i >= 0; i--) {
+      const [a, b] = merged[i];
+      html = html.slice(0, a) + '<mark>' + html.slice(a, b) + '</mark>' + html.slice(b);
+    }
+    return `<p class="para"><span class="pid">${esc(p.id)}</span>${html}</p>`;
+  }).join('\n');
+
+  const card = (label, f) => {
+    const [txt, cls] = CHECK_LABEL[f.check] || ['?', 'miss'];
+    const v = f.value === null || f.value === undefined || f.value === '' ? '<i>（无）</i>' : esc(f.value);
+    const q = f.evidence && f.evidence.quote ? `<div class="quote">引文：${esc(f.evidence.quote)}</div>` : '';
+    return `<div class="row"><span class="lbl">${label}</span><span class="val">${v}</span><span class="chk ${cls}">${txt}</span></div>${q}`;
+  };
+  const cls = verified.classification;
+  const clsBadge = cls.value === 'action_required' ? 'badge-red' : cls.value === 'info_only' ? 'badge-green' : 'badge-gray';
+
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<title>MailPet 分析演示 · ${esc(fixture)}</title><style>
+body{font-family:"Microsoft YaHei",system-ui,sans-serif;max-width:860px;margin:24px auto;padding:0 16px;background:#f6f7f9;color:#1c2430}
+h1{font-size:20px;margin:0 0 4px}.meta{color:#6b7686;font-size:13px;margin-bottom:16px}
+.panel{background:#fff;border:1px solid #e3e7ee;border-radius:10px;padding:18px 20px;margin-bottom:16px}
+.para{margin:8px 0;line-height:1.9;font-size:15px}.pid{color:#9aa4b2;font-size:12px;margin-right:10px;font-family:monospace}
+mark{background:#ffe58f;border-radius:3px;padding:0 2px}
+.badge{display:inline-block;padding:2px 12px;border-radius:12px;font-size:13px;font-weight:600;color:#fff}
+.badge-red{background:#d93025}.badge-green{background:#188038}.badge-gray{background:#5f6368}
+.row{display:flex;gap:12px;align-items:baseline;padding:7px 0;border-bottom:1px dashed #edf0f4}
+.lbl{width:56px;color:#6b7686;font-size:13px;flex-shrink:0}.val{flex:1;font-size:15px}
+.chk{font-size:12px;flex-shrink:0}.chk.ok{color:#188038}.chk.warn{color:#b06000}.chk.miss{color:#9aa4b2}
+.quote{margin:-2px 0 6px 68px;color:#8a94a3;font-size:12px}
+h2{font-size:15px;margin:0 0 8px}
+</style></head><body>
+<h1>MailPet 邮件分析演示</h1>
+<div class="meta">样本：${esc(fixture)} · 模型：${esc(provider.modelVersion)}（真实调用）${fault ? ` · 故障注入：${esc(fault)}` : ''} · 黄色高亮 = 服务端逐字核实过的证据</div>
+<div class="panel"><h2>📧 邮件原文（AI 只看得到这些文字）</h2>${mailHtml}</div>
+<div class="panel"><h2>🤖 分析结论</h2>
+<div class="row"><span class="lbl">分类</span><span class="val"><span class="badge ${clsBadge}">${esc(cls.value)}</span> ${esc(cls.reason?.value ?? '')}</span><span class="chk ${CHECK_LABEL[cls.reason?.check]?.[1] || 'miss'}">${CHECK_LABEL[cls.reason?.check]?.[0] || ''}</span></div>
+${card('摘要', verified.summary?.[0]?.text ?? { value: '', check: 'missing' })}
+</div>
+${(verified.actions ?? []).map((a, i) => `<div class="panel"><h2>📌 任务 ${i + 1}</h2>${card('做什么', a.action)}${card('负责人', a.owner)}${card('截止', a.dueRaw)}</div>`).join('\n')}
+<div class="meta">⚠️ 演示页：人1 的后端可视化工具，非产品前端。程序调用请用 POST /api/v1/mail-analysis。</div>
+</body></html>`;
+}
+
 function handleAnalysis(req, res, fault) {
   // M4：令牌校验
   const auth = validateAuth(req, process.env);
@@ -157,6 +228,10 @@ export function createServer() {
         if (fault === 'bad_quote') for (const a of raw.actions ?? []) if (a.action?.evidence) a.action.evidence.quote = '这句引文在原段落中不存在';
         const verified = verifyResult(raw, paragraphs);
         if (!verified.ok) return sendError(res, 502, null, 'provider_error', true, { message: verified.message });
+        // 浏览器（Accept: text/html）返回可视化页面；其余保持 JSON
+        if ((req.headers.accept || '').includes('text/html')) {
+          return send(res, 200, renderDemoPage(name, fault, paragraphs, verified, provider), { 'Content-Type': 'text/html; charset=utf-8' });
+        }
         return send(res, 200, {
           _demo: { fixture: name, fault: fault || 'none', paragraphs },
           ...verified,

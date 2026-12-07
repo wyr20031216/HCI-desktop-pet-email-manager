@@ -17,6 +17,7 @@
 | W11 | 真实模式适配：供应商返回 JSON 字符串统一在管线内 parse（非法 JSON→502）；fixture 加载抽为公共 `loadFixtures()`，/demo 在真实模式可用 | ✅ 17 例回归全绿 |
 | W12 | **真实百炼联调通过**：`MOCK=0 DASHSCOPE_API_KEY=***`（sk- 密钥，仅环境变量，不落盘）。首次 key（OS- 前缀）401，换 sk- 密钥后成功 | ✅ |
 | W13 | 真实模式验证：qwen-plus 下 fixture-0/demo-group/demo-exam 全部 200 且引文 located；`?fault=bad_quote` 正确降级 unverified；**自拟新邮件**（非 fixture）POST 完整链路通过：action/dueRaw located 且 P1 正确、owner missing 符合原文 | ✅ |
+| W14 | 代码经 cherry-pick 整理分叉后推送远程（fd998e1）；`/demo` 升级可视化页面（浏览器访问渲染邮件原文+高亮+任务卡片，程序访问仍返回 JSON），17 例回归全绿 | ✅ |
 | — | **待确认后提交**（未 commit、未 push） | ⏳ |
 
 ## 本轮改动文件清单
